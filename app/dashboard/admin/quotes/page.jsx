@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect,  useState } from "react";
 import { useRouter } from "next/navigation";
 
 const FILTERS = [
@@ -9,12 +9,17 @@ const FILTERS = [
   { key: "48h", label: "Last 48 Hours" },
   { key: "7d", label: "Last 7 Days" },
 ];
+const STATUS_FILTERS = [
+  { key: "open", label: "Open Quotes" },
+  { key: "closed", label: "Closed Quotes" },
+];
 
 export default function AdminQuotesPage() {
   const router = useRouter();
 
   const [quotes, setQuotes] = useState([]);
   const [filter, setFilter] = useState("24h");
+  const [statusFilter, setStatusFilter] = useState("open");
 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
@@ -23,9 +28,12 @@ export default function AdminQuotesPage() {
     setLoading(true);
     setErr("");
     try {
-      const res = await fetch(`/api/admin/quotes?filter=${filter}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+  `/api/admin/quotes?filter=${filter}&status=${statusFilter}`,
+  {
+    cache: "no-store",
+  }
+);
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
@@ -68,13 +76,9 @@ export default function AdminQuotesPage() {
   useEffect(() => {
     fetchQuotes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+  }, [filter, statusFilter]);
 
-  const counts = useMemo(() => {
-    const pending = quotes.filter((q) => q.status === "pending").length;
-    const approved = quotes.filter((q) => q.status === "approved").length;
-    return { pending, approved, total: quotes.length };
-  }, [quotes]);
+
 
   return (
     <div className="max-w-6xl mx-auto p-10 space-y-8">
@@ -88,7 +92,10 @@ export default function AdminQuotesPage() {
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <Pill label={`Pending: ${counts.pending}`} tone="warn" />
+              <Pill
+  label={`${statusFilter === "closed" ? "Closed" : "Pending"}: ${quotes.length}`}
+  tone={statusFilter === "closed" ? "neutral" : "warn"}
+/>
             </div>
           </div>
 
@@ -129,6 +136,33 @@ export default function AdminQuotesPage() {
             )}
           </button>
         </div>
+
+        {/* Quote Status Filter */}
+
+<div className="mt-6 flex flex-wrap gap-2">
+
+  {STATUS_FILTERS.map((item) => (
+    <button
+      key={item.key}
+      type="button"
+      onClick={() => {
+  setStatusFilter(item.key);
+
+  if (item.key === "closed") {
+    setFilter("all");
+  }
+}}
+      className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition ${
+        statusFilter === item.key
+          ? "bg-gray-900 text-white"
+          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+      }`}
+    >
+      {item.label}
+    </button>
+  ))}
+
+</div>
 
         {/* Segmented Filters */}
         <div className="mt-6 w-full rounded-2xl border border-gray-200 bg-white p-1 overflow-x-auto no-scrollbar">
@@ -284,6 +318,12 @@ function StatusBadge({ status }) {
         pending
       </span>
     );
+    if (s === "closed")
+  return (
+    <span className={`${base} bg-red-100 text-red-700 border-red-200`}>
+      closed
+    </span>
+  );
   return (
     <span className={`${base} bg-gray-100 text-gray-700 border-gray-200`}>
       {s}

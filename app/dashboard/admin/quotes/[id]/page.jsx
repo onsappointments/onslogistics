@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import ShipmentTypeSelector from "./ShipmentTypeSelector";
 import {getCountryName , getStateName} from "@/lib/locationHelper";
 import ShipmentAssignmentSelector from "./ShipmentAssignmentSelector";
+import CloseQuoteButton from "./CloseQuoteButton";
 
 export default async function QuoteDetails({ params }) {
   const { id } = await params;
@@ -218,6 +219,60 @@ console.log("🚀 ~ file: page.jsx:47 ~ QuoteDetails ~ technicalQuote:", technic
         />
       </Section>
 
+      {/* QUOTE CLOSURE DETAILS */}
+
+{quote.status === "closed" && (
+  <div className="bg-red-50 border border-red-200 rounded-xl p-6 mt-6 mb-8">
+
+    <div className="flex items-center gap-2 mb-4">
+      <h2 className="text-xl font-semibold text-red-800">
+        Quote Closed
+      </h2>
+
+      <span className="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">
+        CLOSED
+      </span>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+
+      <div>
+        <p className="text-sm text-gray-500">
+          Closed By
+        </p>
+        <p className="font-medium text-gray-900">
+          {quote.closedByName || "—"}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-sm text-gray-500">
+          Closed At
+        </p>
+        <p className="font-medium text-gray-900">
+          {quote.closedAt
+            ? new Date(quote.closedAt).toLocaleString()
+            : "—"}
+        </p>
+      </div>
+
+    </div>
+
+    <div>
+      <p className="text-sm font-medium text-gray-600 mb-2">
+        Closure Remarks
+      </p>
+
+      <div className="bg-white border border-red-100 rounded-lg p-4">
+        <p className="text-gray-800 whitespace-pre-line">
+          {quote.closureRemarks || "No remarks available"}
+        </p>
+      </div>
+    </div>
+
+  </div>
+)}
+
         {/* CLIENT REJECTION REMARKS */}
 {technicalQuote?.status === "client_rejected" && technicalQuote?.clientRemarks && (
   <div className="bg-red-50 border border-red-300 p-5 rounded-xl mb-8">
@@ -236,8 +291,19 @@ console.log("🚀 ~ file: page.jsx:47 ~ QuoteDetails ~ technicalQuote:", technic
       {/* ✅ FIX 3: draft/final view now works */}
       <TechnicalQuoteView technicalQuote={technicalQuote} />
 
-      {/* ACTIONS */}
-      <QuoteActions id={quote._id.toString()} />
+ {/* ACTIONS */}
+<div className="flex flex-wrap items-center gap-3 mt-8">
+  <QuoteActions id={quote._id.toString()} />
+
+  {["pending", "reviewing", "indicative_sent", "rejected"].includes(
+    quote.status
+  ) && (
+    <CloseQuoteButton
+      id={quote._id.toString()}
+      status={quote.status}
+    />
+  )}
+</div>
     </div>
   );
 }
