@@ -7,6 +7,7 @@ import User from "@/models/User"; // ✅ ADD
 import { getNextQuoteNumber } from "@/lib/getNextQuoteNumber";
 import sendClientEmail from "@/lib/sendClientEmail";
 import { quoteRequestTemplate } from "@/lib/notifications/quoteRequestTemplate";
+import { customerQuoteAcknowledgementTemplate } from "@/lib/notifications/customerQuoteAcknowledgementTemplate";
 
 export async function POST(req) {
   try {
@@ -151,6 +152,31 @@ export async function POST(req) {
     emailError
   );
 
+}
+// Send acknowledgement email to the customer
+try {
+  if (finalQuote.email) {
+    await sendClientEmail({
+      to: finalQuote.email,
+      subject: "We have received your quotation request | ONS Logistics India",
+      html: customerQuoteAcknowledgementTemplate(finalQuote),
+      includePermanentCC: false,
+    });
+
+    console.log(
+      "CUSTOMER QUOTE ACKNOWLEDGEMENT SENT:",
+      finalQuote.email
+    );
+  } else {
+    console.warn(
+      "CUSTOMER ACKNOWLEDGEMENT SKIPPED: Customer email missing"
+    );
+  }
+} catch (customerEmailError) {
+  console.error(
+    "CUSTOMER ACKNOWLEDGEMENT EMAIL FAILED:",
+    customerEmailError
+  );
 }
     // Remove OTP record
     await QuoteOtp.deleteOne({ _id: quoteId });
