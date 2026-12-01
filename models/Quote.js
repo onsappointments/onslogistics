@@ -146,9 +146,33 @@ leadVerifiedAt: { type: Date, default: null },
         "indicative_sent",  // indicative quote sent
         "approved",         // client approved indicative
         "rejected",
+        "closed",
       ],
       default: "pending",
     },
+
+    // Quote closure information
+closureRemarks: {
+  type: String,
+  trim: true,
+  default: null,
+},
+
+closedBy: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
+
+closedByName: {
+  type: String,
+  default: null,
+},
+
+closedAt: {
+  type: Date,
+  default: null,
+},
     
     quoteNo: {
       type: String, 

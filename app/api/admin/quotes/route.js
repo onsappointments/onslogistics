@@ -16,6 +16,10 @@ export async function GET(req) {
 
   const { searchParams } = new URL(req.url);
   const filter = searchParams.get("filter");
+  const statusFilter = searchParams.get("status") || "open";
+
+  const quoteStatus =
+    statusFilter === "closed" ? "closed" : "pending";
 
   let timeFilter = {};
   const now = Date.now();
@@ -38,11 +42,16 @@ export async function GET(req) {
 
   // 🧑‍💼 Admin override
   if ( session.user.adminType === "super_admin") {
-    const quotes = await Quote.find({
-      ...timeFilter,
-      status: "pending",
-      _id: { $nin: blockedQuoteIds },
-    })
+    const query = {
+  ...timeFilter,
+  status: quoteStatus,
+};
+
+if (statusFilter !== "closed") {
+  query._id = { $nin: blockedQuoteIds };
+}
+
+const quotes = await Quote.find(query)
       .select("_id firstName lastName company email createdAt status")
       .sort({ createdAt: -1 })
       .lean();
@@ -51,15 +60,21 @@ export async function GET(req) {
   }
 
   // 🔐 Salesperson view
-  const quotes = await Quote.find({
-    ...timeFilter,
-    status: "pending",
-    _id: { $nin: blockedQuoteIds },
-    $or: [
-      { assignedTo: userId },
-      { source: "CLIENT", assignedTo: null }
-    ]
-  })
+  const query = {
+  ...timeFilter,
+  status: quoteStatus,
+
+  $or: [
+    { assignedTo: userId },
+    { source: "CLIENT", assignedTo: null }
+  ],
+};
+
+if (statusFilter !== "closed") {
+  query._id = { $nin: blockedQuoteIds };
+}
+
+const quotes = await Quote.find(query)
     .select("_id firstName lastName company email createdAt status")
     .sort({ createdAt: -1 })
     .lean();
