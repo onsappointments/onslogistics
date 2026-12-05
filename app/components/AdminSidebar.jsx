@@ -14,6 +14,7 @@ const ADMIN_MENU = [
   { name: "View Resource Questions", href: "/dashboard/admin/resources/questions", permission: "questions:view" },
   {name : "Create Quote", href: "/dashboard/admin/quotes/request", permission: "quote:request"},
   { name: "View Requested Quotes", href: "/dashboard/admin/quotes", permission: "quote:view" },
+  { name: "View Internal Quotes", href: "/dashboard/admin/internal-quotes", permission: "quote:view_internal" },
   {
     name: "View Finalized Quotes",
     href: "/dashboard/admin/finalized-quotes",

@@ -1,3 +1,4 @@
+
 import connectDB from "@/lib/mongodb";
 import Quote from "@/models/Quote";
 import TechnicalQuote from "@/models/TechnicalQuote";
@@ -5,79 +6,123 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 
 export async function GET(req) {
-  await connectDB();
+  try {
+    await connectDB();
 
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+    const session = await getServerSession(authOptions);
 
-  const userId = session.user.id;
+    if (!session?.user?.id) {
+      return Response.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
 
-  const { searchParams } = new URL(req.url);
-  const filter = searchParams.get("filter");
-  const statusFilter = searchParams.get("status") || "open";
+    const userId = session.user.id;
 
-  const quoteStatus =
-    statusFilter === "closed" ? "closed" : "pending";
+    const { searchParams } = new URL(req.url);
 
-  let timeFilter = {};
-  const now = Date.now();
+    const filter = searchParams.get("filter");
+    const statusFilter = searchParams.get("status") || "open";
 
-  if (filter === "24h") {
-    timeFilter.createdAt = { $gte: new Date(now - 24 * 60 * 60 * 1000) };
-  }
-  if (filter === "48h") {
-    timeFilter.createdAt = { $gte: new Date(now - 48 * 60 * 60 * 1000) };
-  }
-  if (filter === "7d") {
-    timeFilter.createdAt = { $gte: new Date(now - 7 * 24 * 60 * 60 * 1000) };
-  }
+    // Default to CLIENT so the existing Requested Quotes page
+    // continues to work without requiring an immediate frontend change.
+    const source = searchParams.get("source") || "CLIENT";
 
-  const blockedTechQuotes = await TechnicalQuote.find({
-    status: { $in: ["sent_to_client", "client_approved"] },
-  }).select("clientQuoteId");
+    if (!["CLIENT", "INTERNAL"].includes(source)) {
+      return Response.json(
+        { error: "Invalid quote source." },
+        { status: 400 }
+      );
+    }
 
-  const blockedQuoteIds = blockedTechQuotes.map(tq => tq.clientQuoteId);
+    if (!["open", "closed"].includes(statusFilter)) {
+      return Response.json(
+        { error: "Invalid status filter." },
+        { status: 400 }
+      );
+    }
 
-  // 🧑‍💼 Admin override
-  if ( session.user.adminType === "super_admin") {
+    const quoteStatus =
+      statusFilter === "closed" ? "closed" : "pending";
+
+    // Date filtering
+    const timeFilter = {};
+    const now = Date.now();
+
+    if (filter === "24h") {
+      timeFilter.createdAt = {
+        $gte: new Date(now - 24 * 60 * 60 * 1000),
+      };
+    } else if (filter === "48h") {
+      timeFilter.createdAt = {
+        $gte: new Date(now - 48 * 60 * 60 * 1000),
+      };
+    } else if (filter === "7d") {
+      timeFilter.createdAt = {
+        $gte: new Date(now - 7 * 24 * 60 * 60 * 1000),
+      };
+    }
+
+    // Exclude quotes that already have a technical quote
+    // sent to the client or approved by the client.
+    const blockedTechQuotes = await TechnicalQuote.find({
+      status: {
+        $in: ["sent_to_client", "client_approved"],
+      },
+    }).select("clientQuoteId");
+
+    const blockedQuoteIds = blockedTechQuotes
+      .map((tq) => tq.clientQuoteId)
+      .filter(Boolean);
+
+    // Base query: selected quote source and status.
     const query = {
-  ...timeFilter,
-  status: quoteStatus,
-};
+      ...timeFilter,
+      source,
+      status: quoteStatus,
+    };
 
-if (statusFilter !== "closed") {
-  query._id = { $nin: blockedQuoteIds };
-}
+    // Super admins can see all quotes belonging to this source.
+    const isSuperAdmin =
+      session.user.adminType === "super_admin";
 
-const quotes = await Quote.find(query)
+    if (!isSuperAdmin) {
+      if (source === "CLIENT") {
+        // Salespeople can see:
+        // 1. Client quotes assigned to them.
+        // 2. Unassigned website requests.
+        query.$or = [
+          { assignedTo: userId },
+          {
+            assignedTo: null,
+          },
+        ];
+      } else {
+        // Internal quotes are visible only to their assigned salesperson.
+        query.assignedTo = userId;
+      }
+    }
+
+    // Preserve the existing technical-quote exclusion for open quotes.
+    if (statusFilter !== "closed") {
+      query._id = {
+        $nin: blockedQuoteIds,
+      };
+    }
+
+    const quotes = await Quote.find(query)
       .select("_id firstName lastName company email createdAt status")
       .sort({ createdAt: -1 })
       .lean();
 
     return Response.json(quotes);
+  } catch (error) {
+    console.error("ADMIN QUOTES FETCH ERROR:", error);
+
+    return Response.json(
+      { error: "Failed to fetch quotes." },
+      { status: 500 }
+    );
   }
-
-  // 🔐 Salesperson view
-  const query = {
-  ...timeFilter,
-  status: quoteStatus,
-
-  $or: [
-    { assignedTo: userId },
-    { source: "CLIENT", assignedTo: null }
-  ],
-};
-
-if (statusFilter !== "closed") {
-  query._id = { $nin: blockedQuoteIds };
-}
-
-const quotes = await Quote.find(query)
-    .select("_id firstName lastName company email createdAt status")
-    .sort({ createdAt: -1 })
-    .lean();
-
-  return Response.json(quotes);
 }

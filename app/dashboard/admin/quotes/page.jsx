@@ -29,7 +29,7 @@ export default function AdminQuotesPage() {
     setErr("");
     try {
       const res = await fetch(
-  `/api/admin/quotes?filter=${filter}&status=${statusFilter}`,
+  `/api/admin/quotes?source=CLIENT&filter=${filter}&status=${statusFilter}`,
   {
     cache: "no-store",
   }
@@ -86,10 +86,10 @@ export default function AdminQuotesPage() {
       <section className="bg-white rounded-2xl shadow-sm border border-blue-100 p-8">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
           <div>
-            <h1 className="text-4xl font-bold text-gray-900">Client Quotes</h1>
-            <p className="text-gray-600 mt-2">
-              Review recent client quote requests and approve them quickly.
-            </p>
+            <h1 className="text-4xl font-bold text-gray-900">Requested Quotes</h1>
+              <p className="text-gray-600 mt-2">
+                Review and manage quote requests submitted by clients through the website.
+              </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
               <Pill
