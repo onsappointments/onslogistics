@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 const PERMISSION_OPTIONS = [
   { label: "Search Clients", value: "client:view" },
   { label: "Create Quote", value: "quote:request" },
-  { label: "View Quotes", value: "quote:view" },
+  { label: "View Requested Quotes", value: "quote:view" },
+  { label: "View Internal Quotes", value: "quote:view_internal" },
   { label: "View Finalized Quotes", value: "quote:view_finalized" },
   { label: "Create a Job", value: "job:create" },
   { label: "Assign a Job", value: "job:assign" },
