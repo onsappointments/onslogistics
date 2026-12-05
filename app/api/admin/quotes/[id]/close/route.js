@@ -60,19 +60,28 @@ export async function PATCH(req, { params }) {
       );
     }
 
-    // Only super admins can override quote ownership.
-    const isSuperAdmin =
-      session.user.adminType === "super_admin";
+   // Super admins can close any quote.
+// Assigned salespeople can close their own quotes.
+// Any salesperson can close an unassigned website quote.
+const isSuperAdmin =
+  session.user.adminType === "super_admin";
 
-    const isAssignedSalesperson =
-      quote.assignedTo?.toString() === session.user.id;
+const isAssignedSalesperson =
+  quote.assignedTo?.toString() === session.user.id;
 
-    if (!isSuperAdmin && !isAssignedSalesperson) {
-      return Response.json(
-        { error: "You are not authorized to close this quote." },
-        { status: 403 }
-      );
-    }
+const isUnassignedClientQuote =
+  quote.source === "CLIENT" && !quote.assignedTo;
+
+if (
+  !isSuperAdmin &&
+  !isAssignedSalesperson &&
+  !isUnassignedClientQuote
+) {
+  return Response.json(
+    { error: "You are not authorized to close this quote." },
+    { status: 403 }
+  );
+}
 
     if (!CLOSABLE_STATUSES.includes(quote.status)) {
       return Response.json(
@@ -97,8 +106,16 @@ export async function PATCH(req, { params }) {
 
     // Atomic update to prevent simultaneous closure/conversion.
     const ownershipFilter = isSuperAdmin
-      ? {}
-      : { assignedTo: session.user.id };
+  ? {}
+  : {
+      $or: [
+        { assignedTo: session.user.id },
+        {
+          source: "CLIENT",
+          assignedTo: null,
+        },
+      ],
+    };
 
     const updatedQuote = await Quote.findOneAndUpdate(
       {
