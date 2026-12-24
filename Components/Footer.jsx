@@ -12,7 +12,7 @@ import Image from "next/image";
 
 export default function Footer() {
   const services = [
-    { name: "Freight Forwarding", href: "/servicesfreight-forwarding" },
+    { name: "Freight Forwarding", href: "/services/freight-forwarding" },
     { name: "Road Transportation", href: "/services/road-transportation" },
     { name: "Sea Cargo", href: "/services/sea-freight" },
     { name: "Air Cargo", href: "/services/air-freight" },
