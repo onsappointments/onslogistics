@@ -9,6 +9,31 @@ import {
   Clock,
 } from "lucide-react";
 import Image from "next/image";
+import { companyProfile } from "../lib/company/companyProfile";
+import { officeLocations } from "../lib/company/officeLocations";
+
+function getOfficeAddress(office) {
+  const address = office.address;
+
+  return [
+    address.streetAddress,
+    address.city,
+    address.state,
+    address.postalCode,
+    address.country === "IN" ? "India" : address.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function getOfficeEmails(office) {
+  // Supports both the newer emails[] structure and the older email field.
+  if (office.emails?.length) return office.emails;
+
+  return office.email
+    ? [{ label: "Office Email", address: office.email, primary: true }]
+    : [];
+}
 
 export default function Footer() {
   const services = [
@@ -247,59 +272,105 @@ export default function Footer() {
 
           
 
-          {/* Contact Info */}
-          <div className="flex flex-col fade-in-delay-3">
-            <h3 className="mb-4 sm:mb-6 text-sm sm:text-base font-semibold uppercase tracking-wider transition-colors duration-300 hover:text-blue-600">
-              Contact Us
-            </h3>
-            <ul className="space-y-3 sm:space-y-4 text-sm">
-              <li className="flex gap-2 sm:gap-3 group transition-all duration-300 hover:translate-x-1">
-                <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 flex-shrink-0 mt-0.5 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
-                <a
-                  href="tel:18008907365"
-                  className="break-words hover:text-blue-600 transition-colors duration-300"
-                >
-                  1800-890-7365
-                </a>
-              </li>
-              <li className="flex gap-2 sm:gap-3 group transition-all duration-300 hover:translate-x-1">
-                <Mail className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 flex-shrink-0 mt-0.5 transition-transform duration-300 group-hover:scale-110" />
-                <a
-                  href="mailto:info@onslog.com"
-                  className="break-words hover:text-blue-600 transition-colors duration-300"
-                >
-                  info@onslog.com
-                </a>
-              </li>
-              <li className="flex gap-2 sm:gap-3 group transition-all duration-300 hover:translate-x-1">
-                <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 flex-shrink-0 mt-0.5 transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1" />
-                <a
-                  href="https://maps.google.com"
-                  target="_blank"
-                  className="break-words hover:text-blue-600 transition-colors duration-300"
-                >
-                  Ludhiana, Punjab, India
-                </a>
-              </li>
-              <li className="flex gap-2 sm:gap-3 group transition-all duration-300 hover:translate-x-1">
-                <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 flex-shrink-0 mt-0.5 transition-transform duration-300 group-hover:rotate-180" />
-                <span className="break-words hover:text-blue-600 transition-colors duration-300">
-                  Mon - Sat: 9:00 AM - 6:00 PM
-                </span>
-              </li>
-            </ul>
-              <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 shadow-sm">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3915.734618769521!2d75.93214616966836!3d30.890359269866227!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x391a9d0535972011%3A0x9277ef49a7be9bc4!2sONS%20Logistics%20(I)%20Pvt.%20Ltd.%20-%20Custom%20House%20Agent%2C%20Top%20Custom%20Broker%20Agents%20in%20Ludhiana!5e0!3m2!1sen!2sin!4v1782197421121!5m2!1sen!2sin"
-                width="100%"
-                height="180"
-                style={{ border: 0 }}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="ONS Logistics India Location"
-              />
-            </div>
+          
+{/* Contact Info */}
+<div className="flex flex-col fade-in-delay-3 lg:col-span-2">
+  <h3 className="mb-5 text-sm sm:text-base font-semibold uppercase tracking-wider">
+    Our Offices
+  </h3>
+
+  <div className="grid sm:grid-cols-2 gap-5">
+    {Object.values(officeLocations).map((office) => (
+      <div
+        key={office.id}
+        className="rounded-xl border border-gray-200 p-4 bg-gray-50"
+      >
+        <div className="flex items-center gap-2 mb-3">
+          <MapPin className="h-5 w-5 text-blue-600 shrink-0" />
+
+          <div>
+            <h4 className="font-semibold text-gray-900 text-sm">
+              {office.city}
+            </h4>
+            <p className="text-xs text-blue-600 font-medium">
+              {office.officeType}
+            </p>
           </div>
+        </div>
+
+        <p className="text-xs text-gray-600 leading-relaxed mb-4">
+          {getOfficeAddress(office)}
+        </p>
+
+        <div className="space-y-3">
+          {office.phoneNumbers?.map((phone) => (
+            <a
+              key={phone.number}
+              href={phone.href}
+              className="flex items-start gap-2 text-xs text-gray-700 hover:text-blue-600 transition-colors"
+            >
+              <Phone className="h-4 w-4 text-blue-600 shrink-0" />
+              {phone.display}
+            </a>
+          ))}
+
+          {getOfficeEmails(office).map((email) => (
+            <a
+              key={email.address}
+              href={`mailto:${email.address}`}
+              className="flex items-start gap-2 text-xs text-gray-700 hover:text-blue-600 transition-colors break-all"
+            >
+              <Mail className="h-4 w-4 text-blue-600 shrink-0" />
+              {email.address}
+            </a>
+          ))}
+        </div>
+
+        <a
+          href={office.googleBusinessProfileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-blue-600 hover:text-blue-800"
+        >
+          View Google Business Profile
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    ))}
+  </div>
+
+  {/* Shared company contact */}
+  <div className="mt-5 rounded-xl bg-blue-50 border border-blue-100 p-4">
+    <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 mb-3">
+      Central Company Contact
+    </p>
+
+    <a
+      href={companyProfile.tollFree.href}
+      className="flex items-center gap-2 text-sm font-semibold text-gray-900 hover:text-blue-600 mb-2"
+    >
+      <Phone className="h-4 w-4 text-blue-600" />
+      {companyProfile.tollFree.display}
+    </a>
+
+    <a
+      href={`mailto:${companyProfile.email}`}
+      className="flex items-center gap-2 text-sm text-gray-700 hover:text-blue-600"
+    >
+      <Mail className="h-4 w-4 text-blue-600" />
+      {companyProfile.email}
+    </a>
+  </div>
+
+  <a
+    href="/contact"
+    className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-600 hover:text-blue-800"
+  >
+    View all office details
+    <span aria-hidden="true">→</span>
+  </a>
+</div>
+
 
           {/* Containers Column */}
           <div className="flex flex-col fade-in-delay-2">
