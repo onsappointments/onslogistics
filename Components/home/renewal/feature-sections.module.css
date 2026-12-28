@@ -1,0 +1,187 @@
+/* Additional homepage sections from the ONS carrier-inspired concept.
+   Shared typography, colours and button styles come from home.module.css. */
+.customsFeature,
+.moowrSection {
+  scroll-margin-top: 115px;
+}
+
+.customsFeature {
+  display: grid;
+  grid-template-columns: minmax(0, 52%) minmax(0, 48%);
+  min-height: 410px;
+  background: var(--ons-navy);
+  color: #fff;
+}
+
+.customsCopy {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: clamp(2.25rem, 4vw, 3.75rem) var(--ons-gutter)
+    clamp(2.25rem, 4vw, 3.75rem)
+    max(var(--ons-gutter), calc((100vw - 1352px) / 2));
+}
+
+.customsContent {
+  max-width: 42rem;
+}
+
+.featureHeading {
+  font-size: clamp(1.85rem, 3vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.17;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.customsDescription,
+.moowrDescription {
+  margin: 1rem 0 1.5rem;
+  line-height: 1.65;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+}
+
+.customsDescription {
+  color: #e0eef2;
+  max-width: 39rem;
+}
+
+.customsImage,
+.cargoPhoto,
+.moowrImage {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.customsImage {
+  min-height: 100%;
+}
+
+.clearanceServices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0;
+}
+
+.clearanceServices li {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  border: 1px solid #aacbd570;
+  border-radius: 3px;
+  color: #e0eef2;
+}
+
+.cargoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cargoCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--ons-line);
+  background: #fff;
+}
+
+.cargoPhoto {
+  aspect-ratio: 16 / 9;
+  background: var(--ons-surface);
+}
+
+.cargoBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: clamp(1.1rem, 2vw, 1.5rem);
+}
+
+.cargoBody h3 {
+  font-size: clamp(1.16rem, 1.6vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0 0 0.65rem;
+}
+
+.cargoBody p {
+  color: var(--ons-muted);
+  margin: 0 0 1.1rem;
+}
+
+.cargoLink {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: auto;
+  color: var(--ons-teal-dark);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cargoLink:hover {
+  color: var(--ons-teal);
+  text-decoration-thickness: 2px;
+}
+
+.moowrSection {
+  background: #e7f2f3;
+  padding-block: clamp(2.5rem, 4.5vw, 4rem);
+}
+
+.moowrGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.moowrCopy {
+  min-width: 0;
+}
+
+.moowrDescription {
+  color: var(--ons-muted);
+}
+
+.moowrImage {
+  aspect-ratio: 16 / 10;
+  border-radius: 3px;
+  background: var(--ons-surface);
+}
+
+.complianceNote {
+  color: var(--ons-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  margin: 0.8rem 0 0;
+}
+
+@media (max-width: 767px) {
+  .customsFeature,
+  .moowrGrid,
+  .cargoGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .customsFeature,
+  .moowrSection {
+    scroll-margin-top: 85px;
+  }
+
+  .customsImage {
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+
+  .cargoPhoto {
+    aspect-ratio: 16 / 10;
+  }
+}
