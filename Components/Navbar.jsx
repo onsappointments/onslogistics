@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { ChevronDown, Menu, X, Phone, Globe } from "lucide-react";
+import RenewalNavbar from "./home/renewal/RenewalNavbar";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -106,6 +107,22 @@ export default function Navbar() {
     { value: "ru", label: "RU" },
     { value: "ar", label: "AR" },
   ];
+
+  // Only the homepage uses the new public UI. Keep all existing state,
+  // language integration and navigation on the rest of the application.
+  if (pathname === "/") {
+    return (
+      <RenewalNavbar
+        services={services}
+        containerLinks={containerLinks}
+        selectedLang={selectedLang}
+        langOptions={langOptions}
+        switchLanguage={switchLanguage}
+        isMobileOpen={isMobileOpen}
+        setIsMobileOpen={setIsMobileOpen}
+      />
+    );
+  }
 
   return (
     <>
@@ -561,3 +578,4 @@ export default function Navbar() {
     </>
   );
 }
+

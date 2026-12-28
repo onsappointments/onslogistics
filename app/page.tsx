@@ -1,27 +1,26 @@
-"use client";
-
-import HeroSection from "@/Components/home/HeroSection";
-import AboutSection from "@/Components/home/AboutSection";
-import KnowledgeHubGateway from "@/Components/home/KnowledgeHubGateway";
-import CertificationsSection from "@/Components/home/CertificationsSection";
+import HomeHero from "@/Components/home/renewal/HomeHero";
+import CustomerCentre from "@/Components/home/renewal/CustomerCentre";
+import SolutionsSection from "@/Components/home/renewal/SolutionsSection";
+import KnowledgeSection from "@/Components/home/renewal/KnowledgeSection";
 import GlobalLogisticsMap from "@/Components/home/GlobalLogisticsMap";
+import {
+  CompanySection,
+  ContactSection,
+  TrustSection,
+} from "@/Components/home/renewal/CompanySection";
+import styles from "@/Components/home/renewal/home.module.css";
 
 export default function Home() {
   return (
-    <main className="bg-gradient-to-b from-white via-blue-50/30 to-white">
-
-      <HeroSection />
-
-      <AboutSection />
-
+    <div className={styles.page}>
+      <HomeHero />
+      <CustomerCentre />
+      <SolutionsSection />
+      <KnowledgeSection />
+      <CompanySection />
       <GlobalLogisticsMap />
-
-      <KnowledgeHubGateway />
-
-
-
-      <CertificationsSection />
-
-    </main>
+      <TrustSection />
+      <ContactSection />
+    </div>
   );
 }
