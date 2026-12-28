@@ -196,13 +196,17 @@
 }
 
 .customerBand {
+  /* Contain the negative margin so the band starts below the hero.
+     Only the floating white panel overlaps the hero, not its background. */
+  display: flow-root;
   background: var(--ons-surface);
   padding-bottom: 2.35rem;
 }
 
 .customerPanel {
   position: relative;
-  margin-top: -1.45rem;
+  z-index: 1;
+  margin-top: -22px;
   background: #fff;
   padding: clamp(1.25rem, 2.5vw, 2.2rem);
   border: 1px solid var(--ons-line);
