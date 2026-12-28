@@ -883,6 +883,353 @@ const ImportAirScopeSchema = new Schema(
   { _id: false }
 );
 
+
+/* -------------------------------------------------------------------------- */
+/* EXPORT SEA (ICD) SCOPE                                                     */
+/* Based on CHECKLIST_259_WITH_SB.pdf (Focus Export Checklist, Job 259).      */
+/* -------------------------------------------------------------------------- */
+
+const ExportSeaIcdExporterSchema = new Schema(
+  {
+    ...PartySchema.obj,
+    branchSerialNumber: nullableString,
+    exporterType: nullableString,
+    gstnType: nullableString,
+    gstnId: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdConsigneeSchema = new Schema(
+  {
+    name: nullableString,
+    address: { type: AddressSchema, default: () => ({}) },
+    countryCode: nullableString,
+    countryName: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdHeaderSchema = new Schema(
+  {
+    jobNumberDisplay: nullableString,
+    parentJobNumberDisplay: nullableString,
+    formattedJobNumber: nullableString,
+    checklistDate: nullableDate,
+    printedOn: nullableDate,
+    printedTime: nullableString,
+    officeLocation: nullableString,
+    documentCategory: nullableString,
+    preparedByName: nullableString,
+    shippingBillNumber: nullableString,
+    shippingBillDate: nullableDate,
+    chaCode: nullableString,
+    chaName: nullableString,
+    stateOfOrigin: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdTransportSchema = new Schema(
+  {
+    portOfLoadingCode: nullableString,
+    portOfLoadingName: nullableString,
+    portOfDischargeCode: nullableString,
+    portOfDischargeName: nullableString,
+    portOfDestinationCode: nullableString,
+    portOfDestinationName: nullableString,
+    countryOfDischargeCode: nullableString,
+    countryOfDischargeName: nullableString,
+    countryOfDestinationCode: nullableString,
+    countryOfDestinationName: nullableString,
+
+    totalPackages: nullableNumber,
+    loosePackets: nullableNumber,
+    grossWeight: nullableNumber,
+    grossWeightUnit: nullableString,
+    netWeight: nullableNumber,
+    netWeightUnit: nullableString,
+
+    natureOfCargo: nullableString,
+    nfeiCategory: nullableString,
+    factoryStuffed: nullableString,
+    sampleAccompanied: nullableString,
+
+    masterAirwayBillNumber: nullableString,
+    houseAirwayBillNumber: nullableString,
+    custodian: nullableString,
+    gatewayPort: nullableString,
+
+    marksAndNumbers: nullableString,
+    noOfPackagesAgainstAwb: nullableNumber,
+    warehouseCode: nullableString,
+
+    sealDescription: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdBankSchema = new Schema(
+  {
+    forexBankAccount: nullableString,
+    rbiWaiverNumber: nullableString,
+    rbiWaiverDate: nullableDate,
+    adCode: nullableString,
+    accountNumber: nullableString,
+    bankName: nullableString,
+    ifscCode: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdFobValueSchema = new Schema(
+  {
+    inrAmount: nullableNumber,
+    foreignCurrencyAmount: nullableNumber,
+    foreignCurrency: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdInvoiceSchema = new Schema(
+  {
+    invoiceSerialNumber: nullableString,
+    invoiceNumber: nullableString,
+    invoiceDate: nullableDate,
+    natureOfContract: nullableString,
+    natureOfPayment: nullableString,
+    paymentPeriod: nullableString,
+    currency: nullableString,
+    exchangeRate: nullableNumber,
+    aeoCode: nullableString,
+    aeoCountry: nullableString,
+    aeoRole: nullableString,
+    invoiceIncludes: nullableString,
+    termsPlace: nullableString,
+    invoiceValueForeignCurrency: nullableNumber,
+    invoiceValueInr: nullableNumber,
+    drawbackInr: nullableNumber,
+    exportContractNumber: nullableString,
+
+    freight: { type: MoneySchema, default: () => ({}) },
+    insurance: { type: MoneySchema, default: () => ({}) },
+    commission: { type: MoneySchema, default: () => ({}) },
+    discount: { type: MoneySchema, default: () => ({}) },
+    otherDeductions: { type: MoneySchema, default: () => ({}) },
+    packingCharges: { type: MoneySchema, default: () => ({}) },
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdItemSchema = new Schema(
+  {
+    invoiceSerialNumber: nullableString,
+    itemNumber: nullableNumber,
+    ritc: nullableString,
+
+    quantity: nullableNumber,
+    quantityUnit: nullableString,
+    rate: nullableNumber,
+    rateUnit: nullableString,
+    foreignCurrencyAmount: nullableNumber,
+    fobAmount: nullableNumber,
+    fobPerUnit: nullableNumber,
+
+    tariffQuantity: nullableNumber,
+    tariffQuantityUnit: nullableString,
+    roDtepApplicable: nullableString,
+
+    descriptionLine1: nullableString,
+    descriptionLine2: nullableString,
+    descriptionLine3: nullableString,
+
+    accessoryStatus: nullableString,
+    igstStatus: nullableString,
+    igstValue: nullableNumber,
+    igstTaxRate: nullableNumber,
+    igstTaxAmount: nullableNumber,
+    cessRate: nullableNumber,
+    cessRupeesPerUnit: nullableNumber,
+    cessAmount: nullableNumber,
+    moowr: nullableString,
+
+    drawbackScheduleNumber: nullableString,
+    drawbackRate: nullableNumber,
+    drawbackValueCapPerUnit: nullableNumber,
+    drawbackQuantity: nullableNumber,
+    drawbackAmount: nullableNumber,
+
+    houseAirwayBillNumber: nullableString,
+    packageReference: nullableString,
+    endUse: nullableString,
+
+    roSctlRateS: nullableNumber,
+    roSctlValueCapPerUnitS: nullableNumber,
+    roSctlAmountS: nullableNumber,
+    roSctlRateC: nullableNumber,
+    roSctlValueCapPerUnitC: nullableNumber,
+    roSctlAmountC: nullableNumber,
+
+    schemeCode: nullableString,
+    schemeDescription: nullableString,
+    pmv: nullableNumber,
+    rewardEligible: nullableString,
+    totalPmv: nullableNumber,
+
+    stateOfOriginCode: nullableString,
+    stateOfOriginName: nullableString,
+    districtOfOriginCode: nullableString,
+    districtOfOriginName: nullableString,
+    ptaFtaDetails: nullableString,
+
+    roDtepRate: nullableNumber,
+    roDtepValueCapPerUnit: nullableNumber,
+    roDtepAmount: nullableNumber,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdTotalsSchema = new Schema(
+  {
+    totalQuantity: nullableNumber,
+    totalFob: nullableNumber,
+    igstAssessableValueTotal: nullableNumber,
+    igstTotal: nullableNumber,
+    totalDrawback: nullableNumber,
+    totalRoDtep: nullableNumber,
+    totalRoSlRoCtl: nullableNumber,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdContainerSchema = new Schema(
+  {
+    containerNumber: nullableString,
+    size: nullableString,
+    sealNumber: nullableString,
+    sealDate: nullableDate,
+    agencySealNumber: nullableString,
+    sealIndicator: nullableString,
+    sealId: nullableString,
+    movementType: nullableString,
+    movementNumber: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdPackingDetailSchema = new Schema(
+  {
+    packageNumber: nullableNumber,
+    fromPackage: nullableNumber,
+    toPackage: nullableNumber,
+    packageCode: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdRoDtepClaimSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    ritc: nullableString,
+    fobAmount: nullableNumber,
+    quantity: nullableNumber,
+    quantityUnit: nullableString,
+    roDtepRate: nullableNumber,
+    amount: nullableNumber,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdInfoTypeSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    infoType: nullableString,
+    infoQualifier: nullableString,
+    infoCode: nullableString,
+    infoText: nullableString,
+    quantity: nullableNumber,
+    quantityUnit: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdStatementSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    statementType: nullableString,
+    statementCode: nullableString,
+    statementText: nullableString,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdSupportingDocumentSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    documentNumber: nullableString,
+    chaLicenceNumber: nullableString,
+    iec: nullableString,
+    icegateId: nullableString,
+    irnNumber: nullableString,
+    documentTypeCode: nullableString,
+    documentTypeDescription: nullableString,
+    placeOfIssue: nullableString,
+    issuedDate: nullableDate,
+    expiryDate: nullableDate,
+    issuingParty: { type: PartySchema, default: () => ({}) },
+    beneficiary: { type: ExportSeaIcdConsigneeSchema, default: () => ({}) },
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdDeclarationSchema = new Schema(
+  {
+    femaUndertakingText: nullableString,
+    exporterTruthDeclarationText: nullableString,
+    roDtepDeclarationText: nullableString,
+    totalFobDeclared: nullableNumber,
+    drawbackAmountDeclared: nullableNumber,
+    roDtepAmountDeclared: nullableNumber,
+    roSlRoCtlAmountDeclared: nullableNumber,
+    signedBy: nullableString,
+    signatoryCapacity: nullableString,
+    signatureDate: nullableDate,
+  },
+  { _id: false }
+);
+
+const ExportSeaIcdScopeSchema = new Schema(
+  {
+    header: { type: ExportSeaIcdHeaderSchema, default: () => ({}) },
+    exporter: { type: ExportSeaIcdExporterSchema, default: () => ({}) },
+    consignee: { type: ExportSeaIcdConsigneeSchema, default: () => ({}) },
+
+    transport: { type: ExportSeaIcdTransportSchema, default: () => ({}) },
+    bank: { type: ExportSeaIcdBankSchema, default: () => ({}) },
+    fobValue: { type: ExportSeaIcdFobValueSchema, default: () => ({}) },
+
+    invoices: { type: [ExportSeaIcdInvoiceSchema], default: [] },
+    items: { type: [ExportSeaIcdItemSchema], default: [] },
+    totals: { type: ExportSeaIcdTotalsSchema, default: () => ({}) },
+
+    sealDescription: nullableString,
+    containers: { type: [ExportSeaIcdContainerSchema], default: [] },
+    packingDetails: { type: [ExportSeaIcdPackingDetailSchema], default: [] },
+
+    roDtepClaims: { type: [ExportSeaIcdRoDtepClaimSchema], default: [] },
+    roDtepInfoTypeDetails: { type: [ExportSeaIcdInfoTypeSchema], default: [] },
+    statements: { type: [ExportSeaIcdStatementSchema], default: [] },
+    supportingDocuments: { type: [ExportSeaIcdSupportingDocumentSchema], default: [] },
+
+    declaration: { type: ExportSeaIcdDeclarationSchema, default: () => ({}) },
+  },
+  { _id: false }
+);
+
 /* -------------------------------------------------------------------------- */
 /* RESERVED WORKFLOW SCOPES                                                   */
 /* These will be expanded only after their own source documents are mapped.   */
@@ -929,7 +1276,7 @@ const CustomsChecklistSchema = new Schema(
       default: undefined,
     },
     exportSeaIcd: {
-      type: ReservedWorkflowScopeSchema,
+      type: ExportSeaIcdScopeSchema,
       default: undefined,
     },
     exportAir: {
