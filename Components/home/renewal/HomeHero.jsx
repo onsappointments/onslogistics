@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import FeaturedArticleToast from "@/Components/home/Featuredarticletoast";
 import styles from "./home.module.css";
 
 export default function HomeHero() {
@@ -36,6 +37,7 @@ export default function HomeHero() {
           sizes="(max-width: 767px) 100vw, 55vw"
           className={styles.coverImage}
         />
+        <FeaturedArticleToast />
       </div>
     </section>
   );

@@ -9,7 +9,13 @@ SEO metadata, API routes and application pages have not been replaced.
 - `HomeHero` and `CustomerCentre`: entry point and task-oriented customer links.
 - `SolutionsSection`: service card summaries from `content.js`, paired with the
   canonical service images and slugs in `lib/servicesData.js`.
-- `KnowledgeSection`: existing learning paths, tools and live featured article
+- `CustomsSection`, `SpecialisedCargoSection` and `MoowrSection`: additions from
+  the carrier-inspired concept using the existing service, appointment, quote and
+  government-scheme destinations, with the original concept images stored in
+  `public/home-renewal/`.
+- `HomeHero` also renders the existing `Featuredarticletoast.jsx` in the image
+  panel to preserve the timed article popup without obstructing the mobile title.
+- `KnowledgeSection`: existing learning paths, tools and featured article
   metadata from `lib/data.js`; rendered on the server rather than duplicating the
   article catalogue in client state.
 - `CompanySection`, `TrustSection` and `ContactSection`: company, certification

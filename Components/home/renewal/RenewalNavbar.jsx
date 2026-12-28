@@ -93,10 +93,11 @@ export default function RenewalNavbar({
       links: [
         { title: "All services", href: "/services" },
         ...services.map(({ name, href }) => ({ title: name, href })),
+        { title: "Industries we serve", href: "/industries" },
       ],
     },
     { id: "customs", title: "Customs", links: customsLinks },
-    { id: "industries", title: "Industries", href: "/industries" },
+    { id: "specialised", title: "Specialised cargo", href: "/#specialized" },
     {
       id: "tools",
       title: "EXIM tools",

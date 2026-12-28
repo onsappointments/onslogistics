@@ -699,9 +699,9 @@
 }
 
 @media (max-width: 767px) {
-  .hero { grid-template-columns: 1fr; min-height: 0; }
+  .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .heroCopy { padding-block: 2.5rem; }
-  .heroImage { min-height: 240px; aspect-ratio: 16 / 10; }
+  .heroImage { width: 100%; min-height: 280px; aspect-ratio: 16 / 10; }
   .customerPanel { margin-top: 0; }
   .customerBand { padding-top: 1.25rem; padding-bottom: 1.25rem; }
   .sectionHeader { align-items: flex-start; flex-direction: column; gap: 0.85rem; }
