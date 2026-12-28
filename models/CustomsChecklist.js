@@ -591,6 +591,264 @@ const ImportSeaIcdScopeSchema = new Schema(
   { _id: false }
 );
 
+
+/* -------------------------------------------------------------------------- */
+/* IMPORT AIR SCOPE                                                           */
+/* Based on Focus CHECKLIST 55.pdf and CHECKLIST WITH BE 55.pdf (Job 55).     */
+/* -------------------------------------------------------------------------- */
+
+const ImportAirTransportSchema = new Schema(
+  {
+    igmNumber: nullableString,
+    igmDate: nullableDate,
+    inwardDate: nullableDate,
+    portOfLoading: nullableString,
+    portOfOrigin: nullableString,
+    countryOfOrigin: nullableString,
+    countryOfConsignment: nullableString,
+    masterAirwayBillNumber: nullableString,
+    masterAirwayBillDate: nullableDate,
+    houseAirwayBillNumber: nullableString,
+    houseAirwayBillDate: nullableDate,
+    numberOfPackages: nullableNumber,
+    packageUnit: nullableString,
+    grossWeight: nullableNumber,
+    grossWeightUnit: nullableString,
+    marksAndNumbers: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirDeclarationFlagsSchema = new Schema(
+  {
+    kachchaBillOfEntry: nullableString,
+    greenChannel: nullableString,
+    highSeaSale: nullableString,
+    section48: nullableString,
+    priorBillOfEntry: nullableString,
+    firstCheck: nullableString,
+    ucrNumber: nullableString,
+    ucrType: nullableString,
+    paymentMethodCode: nullableString,
+    paymentMethodDescription: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirDutySchema = new Schema(
+  {
+    dutyType: nullableString,
+    notificationNumber: nullableString,
+    notificationSerialNumber: nullableString,
+    notificationLineReference: nullableString,
+    rate: nullableNumber,
+    amount: nullableNumber,
+    currency: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirItemSchema = new Schema(
+  {
+    invoiceSerialNumber: nullableNumber,
+    serialNumber: nullableNumber,
+    ritc: nullableString,
+    description: nullableString,
+    rsp: nullableNumber,
+    load: nullableNumber,
+    provisionalFlag: nullableString,
+    quantity: nullableNumber,
+    quantityUnit: nullableString,
+    endUse: nullableString,
+    unitPrice: nullableNumber,
+    unitPriceCurrency: nullableString,
+    cth: nullableString,
+    customsNotificationNumber: nullableString,
+    customsNotificationSerialNumber: nullableString,
+    customsDutyRate: nullableNumber,
+    bcdAmount: nullableNumber,
+    unit: nullableString,
+    country: nullableString,
+    assessableValue: nullableNumber,
+    ceth: nullableString,
+    exciseNotificationNumber: nullableString,
+    exciseNotificationSerialNumber: nullableString,
+    exciseDutyRate: nullableNumber,
+    cvdAmount: nullableNumber,
+    aidcCustoms: { type: ImportAirDutySchema, default: () => ({}) },
+    socialWelfareSurcharge: { type: ImportAirDutySchema, default: () => ({}) },
+    healthCessCustoms: { type: ImportAirDutySchema, default: () => ({}) },
+    additionalDutyImports: { type: ImportAirDutySchema, default: () => ({}) },
+    igst: { type: ImportAirDutySchema, default: () => ({}) },
+    igstCess: { type: ImportAirDutySchema, default: () => ({}) },
+    otherDuties: { type: [ImportAirDutySchema], default: [] },
+  },
+  { _id: false }
+);
+
+const ImportAirInvoiceSchema = new Schema(
+  {
+    invoiceSerialNumber: nullableNumber,
+    invoiceNumber: nullableString,
+    invoiceDate: nullableDate,
+    invoiceValue: { type: MoneySchema, default: () => ({}) },
+    termsOfInvoiceCode: nullableString,
+    termsOfInvoiceDescription: nullableString,
+    freight: { type: RateAmountSchema, default: () => ({}) },
+    insurance: { type: RateAmountSchema, default: () => ({}) },
+    load: { type: RateAmountSchema, default: () => ({}) },
+    commission: { type: RateAmountSchema, default: () => ({}) },
+    svbReferenceNumber: nullableString,
+    svbReferenceDate: nullableDate,
+    svbLoadAssessableValue: nullableNumber,
+    svbLoadDuty: nullableNumber,
+    customsHouse: nullableString,
+    highSeaSaleLoadRate: nullableNumber,
+    highSeaSaleLoadAmount: nullableNumber,
+    miscellaneousCharges: { type: RateAmountSchema, default: () => ({}) },
+    otherMiscellaneousCharges: { type: MoneySchema, default: () => ({}) },
+    discount: { type: RateAmountSchema, default: () => ({}) },
+    termsPlace: nullableString,
+    aeoCode: nullableString,
+    aeoCountry: nullableString,
+    aeoRole: nullableString,
+    buyerAndSellerRelated: nullableString,
+    exchangeRates: { type: [ExchangeRateSchema], default: [] },
+    supplier: { type: PartySchema, default: () => ({}) },
+    items: { type: [ImportAirItemSchema], default: [] },
+  },
+  { _id: false }
+);
+
+const ImportAirDutySummaryLineSchema = new Schema(
+  {
+    dutyName: nullableString,
+    amount: nullableNumber,
+    currency: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirDutySummarySchema = new Schema(
+  {
+    assessableValue: nullableNumber,
+    lines: { type: [ImportAirDutySummaryLineSchema], default: [] },
+    totalDutyPayable: nullableNumber,
+    totalDutyPayableInWords: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirCommercialTaxSchema = new Schema(
+  {
+    state: nullableString,
+    taxType: nullableString,
+    registrationNumber: nullableString,
+    igstAssessableValue: nullableNumber,
+    igstAmount: nullableNumber,
+    igstCessAmount: nullableNumber,
+  },
+  { _id: false }
+);
+
+const ImportAirReimportSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    shippingBillNumber: nullableString,
+    shippingBillDate: nullableDate,
+    portCode: nullableString,
+    shippingBillInvoiceNumber: nullableString,
+    shippingBillItemNumber: nullableNumber,
+    notificationNumber: nullableString,
+    notificationSerialNumber: nullableString,
+    freight: nullableNumber,
+    insurance: nullableNumber,
+    customsDuty: nullableNumber,
+    exciseDuty: nullableNumber,
+  },
+  { _id: false }
+);
+
+const ImportAirSbDutyNotificationSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    notificationNumberL: nullableString,
+    notificationSerialNumberL: nullableString,
+    dutyType: nullableString,
+    additionalFlag: nullableString,
+    notificationNumberE: nullableString,
+    notificationSerialNumberE: nullableString,
+    issuedBy: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirStatementSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    declarationType: nullableString,
+    declarationNumber: nullableString,
+    declarationDate: nullableDate,
+    statementType: nullableString,
+    statementCode: nullableString,
+    statementText: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirSupportingDocumentSchema = new Schema(
+  {
+    invoiceNumber: nullableString,
+    itemNumber: nullableNumber,
+    chaLicenceNumber: nullableString,
+    iec: nullableString,
+    icegateId: nullableString,
+    irnNumber: nullableString,
+    documentNumber: nullableString,
+    documentTypeCode: nullableString,
+    documentTypeDescription: nullableString,
+    placeOfIssue: nullableString,
+    issuedDate: nullableDate,
+    expiryDate: nullableDate,
+    issuingParty: { type: PartySchema, default: () => ({}) },
+    beneficiary: { type: PartySchema, default: () => ({}) },
+  },
+  { _id: false }
+);
+
+const ImportAirDeclarationSchema = new Schema(
+  {
+    entriesCorrectlyDeclared: { type: Boolean, default: null },
+    rspTruthfullyDeclaredWhereApplicable: { type: Boolean, default: null },
+    declarationText: { type: [String], default: [] },
+    authorisedChaName: nullableString,
+    chaSignatureReference: nullableString,
+  },
+  { _id: false }
+);
+
+const ImportAirScopeSchema = new Schema(
+  {
+    transport: { type: ImportAirTransportSchema, default: () => ({}) },
+    declarationFlags: { type: ImportAirDeclarationFlagsSchema, default: () => ({}) },
+
+    invoices: { type: [ImportAirInvoiceSchema], default: [] },
+    dutySummary: { type: ImportAirDutySummarySchema, default: () => ({}) },
+
+    commercialTaxDeclarations: { type: [ImportAirCommercialTaxSchema], default: [] },
+    reimportDetails: { type: [ImportAirReimportSchema], default: [] },
+    sbDutyIgstNotificationDetails: { type: [ImportAirSbDutyNotificationSchema], default: [] },
+    statements: { type: [ImportAirStatementSchema], default: [] },
+    supportingDocuments: { type: [ImportAirSupportingDocumentSchema], default: [] },
+
+    declaration: { type: ImportAirDeclarationSchema, default: () => ({}) },
+  },
+  { _id: false }
+);
+
 /* -------------------------------------------------------------------------- */
 /* RESERVED WORKFLOW SCOPES                                                   */
 /* These will be expanded only after their own source documents are mapped.   */
@@ -633,7 +891,7 @@ const CustomsChecklistSchema = new Schema(
 
     // Reserved for subsequent document breakdowns.
     importAir: {
-      type: ReservedWorkflowScopeSchema,
+      type: ImportAirScopeSchema,
       default: undefined,
     },
     exportSeaIcd: {
