@@ -236,10 +236,6 @@ const ImportSeaIcdItemSchema = new Schema(
     provisionalFlag: nullableString,
     quantity: nullableNumber,
     quantityUnit: nullableString,
-    // Focus prints a second quantity/UQC line for some tariff items
-    // (for example, NOS as the commercial unit and KGS as the secondary unit).
-    secondaryQuantity: nullableNumber,
-    secondaryQuantityUnit: nullableString,
     endUse: nullableString,
     unitPrice: nullableNumber,
     unitPriceCurrency: nullableString,
@@ -666,6 +662,10 @@ const ImportAirItemSchema = new Schema(
     provisionalFlag: nullableString,
     quantity: nullableNumber,
     quantityUnit: nullableString,
+    // Focus prints a second quantity/UQC line for some tariff items
+    // (for example, NOS as the commercial unit and KGS as the secondary unit).
+    secondaryQuantity: nullableNumber,
+    secondaryQuantityUnit: nullableString,
     endUse: nullableString,
     unitPrice: nullableNumber,
     unitPriceCurrency: nullableString,
