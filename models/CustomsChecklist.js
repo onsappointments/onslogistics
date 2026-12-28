@@ -1069,6 +1069,7 @@ const ExportSeaIcdItemSchema = new Schema(
     roSctlRateC: nullableNumber,
     roSctlValueCapPerUnitC: nullableNumber,
     roSctlAmountC: nullableNumber,
+    roSctlApplicable: nullableString,
 
     schemeCode: nullableString,
     schemeDescription: nullableString,
