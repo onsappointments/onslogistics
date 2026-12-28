@@ -236,6 +236,10 @@ const ImportSeaIcdItemSchema = new Schema(
     provisionalFlag: nullableString,
     quantity: nullableNumber,
     quantityUnit: nullableString,
+    // Focus prints a second quantity/UQC line for some tariff items
+    // (for example, NOS as the commercial unit and KGS as the secondary unit).
+    secondaryQuantity: nullableNumber,
+    secondaryQuantityUnit: nullableString,
     endUse: nullableString,
     unitPrice: nullableNumber,
     unitPriceCurrency: nullableString,
@@ -644,6 +648,9 @@ const ImportAirDutySchema = new Schema(
     rate: nullableNumber,
     amount: nullableNumber,
     currency: nullableString,
+    // Keep the printed duty base and calculated amount independently.
+    assessableValue: nullableNumber,
+    calculationBase: nullableNumber,
   },
   { _id: false }
 );
@@ -732,6 +739,33 @@ const ImportAirDutySummaryLineSchema = new Schema(
 const ImportAirDutySummarySchema = new Schema(
   {
     assessableValue: nullableNumber,
+
+    // Named fields preserve every printed Focus summary row, including rows
+    // that are zero or blank on a particular checklist.
+    bcd: nullableNumber,
+    cvd: nullableNumber,
+    customsCvd: nullableNumber,
+    antidumpingDuty: nullableNumber,
+    cess: nullableNumber,
+    tta: nullableNumber,
+    healthDuty: nullableNumber,
+    healthCess: nullableNumber,
+    ncd: nullableNumber,
+    adicCustoms: nullableNumber,
+    adicSwc: nullableNumber,
+    safeguardDuty: nullableNumber,
+    schedule2SpecialExciseDuty: nullableNumber,
+    gsia: nullableNumber,
+    socialWelfareSurcharge: nullableNumber,
+    additionalDuty: nullableNumber,
+    svb: nullableNumber,
+    igst: nullableNumber,
+    igstCess: nullableNumber,
+    healthCessCustoms: nullableNumber,
+    adicExcise: nullableNumber,
+
+    // Retain extensibility for any additional duty row introduced by a
+    // later Focus template version without losing the named known fields.
     lines: { type: [ImportAirDutySummaryLineSchema], default: [] },
     totalDutyPayable: nullableNumber,
     totalDutyPayableInWords: nullableString,
