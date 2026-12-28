@@ -90,7 +90,7 @@ export default function ServiceSlugPage({ params }) {
                 href="/request-quote"
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white text-blue-700 px-8 py-4 font-semibold hover:bg-blue-50 transition-all duration-300 shadow-2xl"
               >
-                Get Freight Quote
+                Get Quote
                 <ArrowRight className="w-5 h-5" />
               </Link>
 
