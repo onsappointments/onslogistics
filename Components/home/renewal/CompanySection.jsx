@@ -95,7 +95,12 @@ export function ContactSection() {
                 <p className={styles.heroEyebrow}>{office.officeType}</p>
                 <h3>{office.city}</h3>
                 <p>{office.address.streetAddress}, {office.address.postalCode}</p>
-                <Link href="/contact" className={styles.lightLink}>Office contact details</Link>
+                <Link
+                  href={office.id === "delhi" ? "/contact#delhi-office" : "/contact"}
+                  className={styles.lightLink}
+                >
+                  {office.id === "delhi" ? "Delhi office contact details" : "Office contact details"}
+                </Link>
               </article>
             ))}
           </div>
