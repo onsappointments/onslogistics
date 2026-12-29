@@ -1,32 +1,34 @@
 export default function LinkedText({ children, className }) {
   const text = String(children ?? "");
-  const urlPattern = /https?:\/\/[^\s<>"']+/g;
+  // Link both absolute external URLs and internal article paths stored as plain text.
+  const linkPattern = /https?:\/\/[^\s<>"']+|\/resources\/[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*\/?(?:\?[^\s<>"']*)?(?:#[^\s<>"']*)?/gi;
   const parts = [];
   let lastIndex = 0;
   let match;
   let key = 0;
 
-  while ((match = urlPattern.exec(text)) !== null) {
-    const rawUrl = match[0];
-    const trailingPunctuation = rawUrl.match(/[.,!?;:]+$/)?.[0] ?? "";
-    const url = trailingPunctuation
-      ? rawUrl.slice(0, -trailingPunctuation.length)
-      : rawUrl;
+  while ((match = linkPattern.exec(text)) !== null) {
+    const rawLink = match[0];
+    const trailingPunctuation = rawLink.match(/[.,!?;:]+$/)?.[0] ?? "";
+    const href = trailingPunctuation
+      ? rawLink.slice(0, -trailingPunctuation.length)
+      : rawLink;
 
     if (match.index > lastIndex) {
       parts.push(text.slice(lastIndex, match.index));
     }
 
-    if (url) {
+    if (href) {
+      const isExternal = /^https?:\/\//i.test(href);
       parts.push(
         <a
           key={key++}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={href}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
           className="text-blue-600 underline underline-offset-2 break-words hover:text-blue-800"
         >
-          {url}
+          {href}
         </a>
       );
     }
@@ -35,7 +37,7 @@ export default function LinkedText({ children, className }) {
       parts.push(trailingPunctuation);
     }
 
-    lastIndex = match.index + rawUrl.length;
+    lastIndex = match.index + rawLink.length;
   }
 
   if (lastIndex < text.length) {
