@@ -7,6 +7,7 @@ import {
 import { generateTOC } from "@/lib/toc";
 
 import HighlightBox from "@/Components/resources/HighlightBox";
+import LinkedText from "@/Components/resources/LinkedText";
 import RelatedArticles from "@/Components/resources/RelatedArticles";
 import TableOfContents from "@/Components/resources/TableOfContents";
 import CTASection from "@/Components/resources/CTASection";
@@ -23,10 +24,12 @@ export async function generateStaticParams() {
 
 // 🔹 Helper (same as toc)
 function slugify(text) {
-  return text
+  // Article headings are data-driven and may be absent in an individual record.
+  return String(text ?? "")
     .toLowerCase()
     .replace(/[^\w\s]/g, "")
-    .replace(/\s+/g, "-");
+    .replace(/\s+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -116,13 +119,13 @@ export default async function ArticlePage({ params }) {
 
         {/* DIRECT ANSWER */}
         <HighlightBox>
-          {article.directAnswer}
+          <LinkedText>{article.directAnswer}</LinkedText>
         </HighlightBox>
 
         {/* INTRO */}
         <div className="mt-8 space-y-4 text-gray-700">
           {article.intro?.map((p, i) => (
-            <p key={i}>{p}</p>
+            <p key={i}><LinkedText>{p}</LinkedText></p>
           ))}
         </div>
 
@@ -132,10 +135,10 @@ export default async function ArticlePage({ params }) {
 
             {/* H2 */}
             <h2
-              id={slugify(section.heading)}
+              id={slugify(section.heading) || `section-${i + 1}`}
               className="text-2xl font-semibold scroll-mt-28"
             >
-              {section.heading}
+              {section.heading || `Section ${i + 1}`}
             </h2>
 
             {/* NORMAL CONTENT */}
@@ -143,7 +146,7 @@ export default async function ArticlePage({ params }) {
               if (block.type === "p") {
                 return (
                   <p key={j} className="mt-4 text-gray-700">
-                    {block.text}
+                    <LinkedText>{block.text}</LinkedText>
                   </p>
                 );
               }
@@ -152,7 +155,7 @@ export default async function ArticlePage({ params }) {
                 return (
                   <ul key={j} className="list-disc pl-6 mt-4 space-y-2">
                     {block.items.map((item, idx) => (
-                      <li key={idx}>{item}</li>
+                      <li key={idx}><LinkedText>{item}</LinkedText></li>
                     ))}
                   </ul>
                 );
@@ -166,7 +169,7 @@ export default async function ArticlePage({ params }) {
                         <tr>
                           {block.headers.map((h, idx) => (
                             <th key={idx} className="p-3 text-left text-sm">
-                              {h}
+                              <LinkedText>{h}</LinkedText>
                             </th>
                           ))}
                         </tr>
@@ -176,7 +179,7 @@ export default async function ArticlePage({ params }) {
                           <tr key={idx} className="border-t">
                             {row.map((cell, cidx) => (
                               <td key={cidx} className="p-3 text-sm">
-                                {cell}
+                                <LinkedText>{cell}</LinkedText>
                               </td>
                             ))}
                           </tr>
@@ -193,17 +196,17 @@ export default async function ArticlePage({ params }) {
               <div key={k} className="mt-6">
 
                 <h3
-                  id={slugify(step.title)}
+                  id={slugify(step.title) || `section-${i + 1}-step-${k + 1}`}
                   className="text-xl font-semibold scroll-mt-28"
                 >
-                  {step.title}
+                  {step.title || `Step ${k + 1}`}
                 </h3>
 
-                {step.content.map((block, j) => {
+                {(step.content ?? []).map((block, j) => {
                   if (block.type === "p") {
                     return (
                       <p key={j} className="mt-2 text-gray-700">
-                        {block.text}
+                        <LinkedText>{block.text}</LinkedText>
                       </p>
                     );
                   }
@@ -212,7 +215,7 @@ export default async function ArticlePage({ params }) {
                     return (
                       <ul key={j} className="list-disc pl-6 mt-2">
                         {block.items.map((item, idx) => (
-                          <li key={idx}>{item}</li>
+                          <li key={idx}><LinkedText>{item}</LinkedText></li>
                         ))}
                       </ul>
                     );
@@ -231,7 +234,7 @@ export default async function ArticlePage({ params }) {
 
           <ul className="list-disc pl-6 space-y-2">
             {article.keyTakeaways.map((k, i) => (
-              <li key={i}>{k}</li>
+              <li key={i}><LinkedText>{k}</LinkedText></li>
             ))}
           </ul>
         </div>
