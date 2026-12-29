@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import LinkedText from "@/Components/resources/LinkedText";
 
 export default function RelatedFAQs({ faqs }) {
   const [open, setOpen] = useState(null);
@@ -29,7 +30,7 @@ export default function RelatedFAQs({ faqs }) {
 
             {open === i && (
               <p className="mt-2 text-gray-600 text-sm">
-                {faq.answer}
+                <LinkedText>{faq.answer}</LinkedText>
               </p>
             )}
           </div>
