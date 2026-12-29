@@ -284,7 +284,7 @@ export default function RequestQuotePage() {
 
             {/* H1 — primary SEO headline */}
             <h1 className="fade-up delay-1 text-4xl md:text-6xl font-extrabold text-white leading-tight tracking-tight mb-5">
-              Get a Free Freight Quote<br className="hidden md:block" />
+              Get a Free  Quote<br className="hidden md:block" />
               <span className="text-blue-300"> in Minutes</span>
             </h1>
 
