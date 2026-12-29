@@ -23,10 +23,12 @@ export async function generateStaticParams() {
 
 // 🔹 Helper (same as toc)
 function slugify(text) {
-  return text
+  // Article headings are data-driven and may be absent in an individual record.
+  return String(text ?? "")
     .toLowerCase()
-    .replace(/[^\w\s]/g, "")
-    .replace(/\s+/g, "-");
+    .replace(/[^\\w\\s]/g, "")
+    .replace(/\\s+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -132,10 +134,10 @@ export default async function ArticlePage({ params }) {
 
             {/* H2 */}
             <h2
-              id={slugify(section.heading)}
+              id={slugify(section.heading) || `section-${i + 1}`}
               className="text-2xl font-semibold scroll-mt-28"
             >
-              {section.heading}
+              {section.heading || `Section ${i + 1}`}
             </h2>
 
             {/* NORMAL CONTENT */}
@@ -193,13 +195,13 @@ export default async function ArticlePage({ params }) {
               <div key={k} className="mt-6">
 
                 <h3
-                  id={slugify(step.title)}
+                  id={slugify(step.title) || `section-${i + 1}-step-${k + 1}`}
                   className="text-xl font-semibold scroll-mt-28"
                 >
-                  {step.title}
+                  {step.title || `Step ${k + 1}`}
                 </h3>
 
-                {step.content.map((block, j) => {
+                {(step.content ?? []).map((block, j) => {
                   if (block.type === "p") {
                     return (
                       <p key={j} className="mt-2 text-gray-700">
