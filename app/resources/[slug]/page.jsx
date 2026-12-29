@@ -26,8 +26,8 @@ function slugify(text) {
   // Article headings are data-driven and may be absent in an individual record.
   return String(text ?? "")
     .toLowerCase()
-    .replace(/[^\\w\\s]/g, "")
-    .replace(/\\s+/g, "-")
+    .replace(/[^\w\s]/g, "")
+    .replace(/\s+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
 export async function generateMetadata({ params }) {
