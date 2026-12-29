@@ -1,6 +1,6 @@
 export default function LinkedText({ children, className }) {
   const text = String(children ?? "");
-  const urlPattern = /https?:\\/\\/[^\\s<>"']+/g;
+  const urlPattern = /https?:\/\/[^\s<>"']+/g;
   const parts = [];
   let lastIndex = 0;
   let match;
