@@ -21,7 +21,13 @@ export default function CustomsSection() {
           <p className={features.customsDescription}>
             Get professional import and export clearance support, documentation,
             Bill of Entry, Shipping Bill and coordination with customs processes.
-            Team ONS helps you prepare your shipments for compliance.
+            Team ONS helps you prepare your shipments for compliance.{" "}
+            <Link
+              href="/resources/customs-clearance-process-delhi"
+              className={styles.lightLink}
+            >
+              Read about customs clearance in Delhi.
+            </Link>
           </p>
           <div className={styles.buttonRow}>
             <Link href="/services/customs-clearance" className={styles.yellowButton}>

@@ -6,6 +6,20 @@ import styles from "./home.module.css";
 // Keep article metadata on the server and derive links from the existing source.
 const featuredArticles = articles.filter((article) => article.featured);
 
+// Prioritise service, shipment-planning and route-specific intent on the homepage.
+// The existing article catalogue remains the source of valid destinations.
+const delhiArticleLinks = [
+  { slug: "top-custom-broker-in-delhi", label: "Customs broker in Delhi" },
+  { slug: "freight-forwarders-in-delhi", label: "Freight forwarders in Delhi" },
+  { slug: "logistics-for-manufacturers-exporters-delhi-ncr", label: "Logistics for manufacturers & exporters in Delhi NCR" },
+  { slug: "air-cargo-igi-airport-delhi", label: "Delhi IGI Airport air cargo" },
+  { slug: "icd-tughlakabad-delhi-guide", label: "ICD Tughlakabad customs & container shipping" },
+  { slug: "fcl-vs-lcl-shipping-delhi", label: "FCL vs LCL shipping in Delhi" },
+  { slug: "air-freight-vs-sea-freight-delhi", label: "Air freight vs sea freight in Delhi" },
+  { slug: "delhi-to-mundra-port-shipping", label: "Delhi to Mundra Port shipping" },
+  { slug: "delhi-to-nhava-sheva-shipping", label: "Delhi to Nhava Sheva (JNPT) shipping" },
+].filter(({ slug }) => articles.some((article) => article.slug === slug));
+
 export default function KnowledgeSection() {
   return (
     <section id="knowledge" className={styles.knowledgeSection} aria-labelledby="knowledge-heading">
@@ -51,6 +65,29 @@ export default function KnowledgeSection() {
               ))}
             </div>
           </div>
+        )}
+        {delhiArticleLinks.length > 0 && (
+          <section id="delhi-guides" className={styles.articleSection} aria-labelledby="delhi-guides-heading">
+            <div className={styles.sectionHeader}>
+              <div>
+                <h3 id="delhi-guides-heading">Delhi NCR customs &amp; logistics</h3>
+                <Link href="/resources/ons-logistics-delhi-office" className={styles.textLink}>
+                  Delhi office address &amp; contact details
+                </Link>
+              </div>
+              <div className={styles.buttonRow}>
+                <Link href="/request-quote" className={styles.primaryButton}>Request a quote</Link>
+                <Link href="/book-appointment" className={styles.outlineButton}>Book an appointment</Link>
+              </div>
+            </div>
+            <div className={styles.articleGrid}>
+              {delhiArticleLinks.map(({ slug, label }) => (
+                <Link key={slug} href={`/resources/${slug}`} className={styles.toolLink}>
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
         <div className={styles.toolsSection} id="exim-tools">
           <h3>Tools for your next shipment</h3>
