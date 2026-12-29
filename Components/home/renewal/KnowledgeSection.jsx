@@ -6,6 +6,18 @@ import styles from "./home.module.css";
 // Keep article metadata on the server and derive links from the existing source.
 const featuredArticles = articles.filter((article) => article.featured);
 
+const delhiArticleSlugs = [
+  "top-custom-broker-in-delhi",
+  "customs-clearance-process-delhi",
+  "trusted-customs-broker-delhi",
+  "freight-forwarders-in-delhi",
+  "top-logistics-companies-in-delhi",
+  "ons-logistics-delhi-office",
+];
+const delhiArticles = delhiArticleSlugs
+  .map((slug) => articles.find((article) => article.slug === slug))
+  .filter(Boolean);
+
 export default function KnowledgeSection() {
   return (
     <section id="knowledge" className={styles.knowledgeSection} aria-labelledby="knowledge-heading">
@@ -51,6 +63,28 @@ export default function KnowledgeSection() {
               ))}
             </div>
           </div>
+        )}
+        {delhiArticles.length > 0 && (
+          <section className={styles.articleSection} aria-labelledby="delhi-guides-heading">
+            <div className={styles.sectionHeader}>
+              <h3 id="delhi-guides-heading">Delhi NCR customs &amp; logistics</h3>
+              <div className={styles.buttonRow}>
+                <Link href="/request-quote" className={styles.primaryButton}>Request a quote</Link>
+                <Link href="/book-appointment" className={styles.outlineButton}>Book an appointment</Link>
+              </div>
+            </div>
+            <div className={styles.articleGrid}>
+              {delhiArticles.map((article) => (
+                <Link
+                  key={article.slug}
+                  href={`/resources/${article.slug}`}
+                  className={styles.toolLink}
+                >
+                  {article.title}
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
         <div className={styles.toolsSection} id="exim-tools">
           <h3>Tools for your next shipment</h3>
