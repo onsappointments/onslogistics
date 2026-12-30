@@ -139,3 +139,30 @@ The standalone workbench also exposes the DCSA Commercial Schedules product:
 This product is API-key authenticated with the Consumer-Key. Its published quota is 50 calls per hour per Consumer Key, so avoid rapid manual polling. Point-to-point routes provide estimated transport legs and timings, not a freight rate. The point-to-point endpoint does not paginate; port and vessel schedules support pagination.
 
 The workbench's booking-status panel polls an asynchronous FCL booking using the carrier booking reference. Booking submission is still available through the protected POST endpoint; a JSON editor for the complete DCSA payload is the next UI improvement.
+
+
+## Webhook inbox (standalone)
+
+Two public HTTPS POST receivers are implemented:
+- `/api/webhooks/maersk/booking` — Ocean Booking Status CloudEvents
+- `/api/webhooks/maersk/tracking` — Ocean Track & Trace CloudEvents
+
+Both receivers:
+- Verify the `Sign` header using HMAC-SHA256 over the exact raw request body before parsing JSON.
+- Accept the documented `HmacSHA256 <base64>` and `HMAC-SHA256 <base64>` header spellings.
+- Validate the required CloudEvents 1.0 envelope fields.
+- Persist events in the standalone `MaerskWebhookEvent` collection, independent of ERP models.
+- Deduplicate retries using a unique compound index on product + CloudEvent source + id.
+- Return HTTP 204 after successful persistence or a recognised duplicate; invalid signatures return 401 and malformed events return 400.
+
+Configure a distinct secret for each product, or use a shared fallback:
+```dotenv
+MAERSK_BOOKING_WEBHOOK_SECRET=
+MAERSK_TRACKING_WEBHOOK_SECRET=
+MAERSK_WEBHOOK_SECRET=
+```
+Keep these values server-side only. The admin-only inbox endpoint is:
+`GET /api/integrations/maersk/webhook-events?limit=50&product=booking-status&status=received`
+The product and status filters are optional.
+
+**Important:** Maersk must enable the webhook subscriptions and share/provision the matching HMAC secret. The receiver code alone does not register the webhook with Maersk. The supplied specifications describe retry delivery for up to five days; duplicate-safe persistence is therefore essential. Booking notifications cover booking confirmation/cancellation. Tracking `shipmentEvent` notifications should be appended by a future event processor; `transportEvent` and `equipmentEvent` notifications contain replacement batches per transport document. No ERP mutation or downstream event processing is wired at this stage.
