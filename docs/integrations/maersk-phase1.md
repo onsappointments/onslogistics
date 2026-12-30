@@ -43,7 +43,11 @@ MAERSK_TOKEN_URL=
 OAuth calls require a product-specific scope passed by the server-side caller.
 Do not assume one scope enables FCL booking, FCL tracking, LCL booking, and LCL
 tracking. API-key-only reference endpoints can use the shared Consumer-Key
-without OAuth credentials.
+without OAuth credentials. LCL Track & Trace uses its own token endpoint
+(/oauth2/access_token), unlike the DCSA/Ocean customer-identity endpoint;
+the integration client keeps these configurable and separate. Its supplied
+OpenAPI security declaration lists no named scopes, so no scope is sent unless
+Maersk explicitly provisions one.
 
 ## Shared client
 
@@ -78,10 +82,11 @@ messages to browser clients.
 ## Next implementation steps
 
 1. Confirm stage credentials and provisioned OAuth scopes for FCL and LCL.
-2. Implement read-only reference data and schedules endpoints using the exact
-   supplied schemas.
-3. Add FCL and LCL tracking adapters and map returned events into a normalized
-   internal event model.
+2. Implement remaining read-only reference data and commercial schedules using
+   the exact supplied schemas. Initial adapters now cover locations, vessels,
+   booking offices, commodity classifications, and shipment deadlines.
+3. Map the initial FCL and LCL tracking adapter responses into a normalized
+   internal event model and connect them to Job/container history.
 4. Add webhook receivers with signature verification and idempotent persistence.
 5. Implement booking workflows only after validating required ONS Job fields,
    booking-office selection, contract/quotation references, and document flows.
