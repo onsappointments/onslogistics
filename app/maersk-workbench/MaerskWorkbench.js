@@ -10,6 +10,12 @@ const modules = [
   { id: "deadlines", label: "Shipment deadlines", fields: [["vesselIMONumber","Vessel IMO number"],["voyage","Voyage"],["UNLocationCode","Load port UN/LOCODE"],["ISOCountryCode","ISO country code"],["portOfLoad","Port of load"]] },
   { id: "tracking-fcl", label: "FCL tracking", fields: [["carrierBookingReference","Carrier booking reference"],["transportDocumentReference","B/L reference"],["equipmentReference","Container number"]] },
   { id: "tracking-lcl", label: "LCL tracking", fields: [["documentNumber","HBL / MBL / booking number"]] },
+  { id: "active-ports", label: "Schedule · active ports", fields: [["UNLocationCode","UN/LOCODE"],["facilitySMDGCode","SMDG facility code"]] },
+  { id: "active-vessels", label: "Schedule · active vessels", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"]] },
+  { id: "point-to-point", label: "Schedule · point to point", fields: [["origin","Origin"],["destination","Destination"]] },
+  { id: "port-schedules", label: "Schedule · port calls", fields: [["UNLocationCode","UN/LOCODE"],["facilitySMDGCode","SMDG facility code"],["startDate","Start date"],["endDate","End date"]] },
+  { id: "vessel-schedules", label: "Schedule · vessel calls", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"],["responseScope","Response scope"]] },
+  { id: "booking-status", label: "FCL booking · status", fields: [["bookingReference","Carrier booking reference"]] },
 ];
 
 export default function MaerskWorkbench() {
@@ -27,7 +33,13 @@ export default function MaerskWorkbench() {
     const query = new URLSearchParams();
     Object.entries(values).forEach(([key, value]) => { if (value.trim()) query.set(key, value.trim()); });
     let endpoint = "/api/integrations/maersk/reference";
-    if (moduleId === "tracking-fcl" || moduleId === "tracking-lcl") {
+    if (moduleId === "booking-status") {
+      endpoint = "/api/integrations/maersk/booking";
+      query.set("bookingReference", values.bookingReference || "");
+    } else if (["active-ports","active-vessels","point-to-point","port-schedules","vessel-schedules"].includes(moduleId)) {
+      endpoint = "/api/integrations/maersk/schedules";
+      query.set("action", moduleId);
+    } else if (moduleId === "tracking-fcl" || moduleId === "tracking-lcl") {
       endpoint = "/api/integrations/maersk/tracking";
       query.set("mode", moduleId === "tracking-fcl" ? "fcl" : "lcl");
     } else query.set("action", moduleId);
