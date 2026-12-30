@@ -126,3 +126,16 @@ create, update, or read ERP Job, Quote, Shipment, or container records.
 No pre-booking freight rate quote endpoint was identified in the supplied API
 catalogue. Booking submission must use an existing contract or spot quotation
 reference; it is not a rate calculation operation.
+
+
+## DCSA Commercial Schedules
+
+The standalone workbench also exposes the DCSA Commercial Schedules product:
+- Active ports and active vessels
+- Point-to-point route options (requires `placeOfReceipt` and `placeOfDelivery` UN/LOCODEs)
+- Port schedules (requires `UNLocationCode` and `date`)
+- Vessel schedules (filter by the documented vessel/service/voyage fields)
+
+This product is API-key authenticated with the Consumer-Key. Its published quota is 50 calls per hour per Consumer Key, so avoid rapid manual polling. Point-to-point routes provide estimated transport legs and timings, not a freight rate. The point-to-point endpoint does not paginate; port and vessel schedules support pagination.
+
+The workbench's booking-status panel polls an asynchronous FCL booking using the carrier booking reference. Booking submission is still available through the protected POST endpoint; a JSON editor for the complete DCSA payload is the next UI improvement.
