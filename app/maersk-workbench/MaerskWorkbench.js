@@ -17,6 +17,7 @@ const modules = [
   { id: "vessel-schedules", label: "Schedule · vessel calls", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"],["responseScope","Response scope"]] },
   { id: "booking-create", label: "FCL booking · submit", fields: [] },
   { id: "booking-status", label: "FCL booking · status", fields: [["bookingReference","Carrier booking reference"]] },
+  { id: "webhook-inbox", label: "Webhook inbox", fields: [["product","Product: booking-status / ocean-track-and-trace"],["status","Status: received / processed / failed"],["limit","Maximum events (1–100)"]] },
 ];
 
 export default function MaerskWorkbench() {
@@ -44,6 +45,7 @@ export default function MaerskWorkbench() {
       requestOptions = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed), cache: "no-store" };
     }
     if (moduleId === "booking-create") { /* POST request options were prepared above. */ }
+    else if (moduleId === "webhook-inbox") { endpoint = "/api/integrations/maersk/webhook-events"; }
     else if (moduleId === "booking-status") {
       endpoint = "/api/integrations/maersk/booking";
       query.set("bookingReference", values.bookingReference || "");
