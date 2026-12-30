@@ -12,8 +12,8 @@ const modules = [
   { id: "tracking-lcl", label: "LCL tracking", fields: [["documentNumber","HBL / MBL / booking number"]] },
   { id: "active-ports", label: "Schedule · active ports", fields: [["UNLocationCode","UN/LOCODE"],["facilitySMDGCode","SMDG facility code"]] },
   { id: "active-vessels", label: "Schedule · active vessels", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"]] },
-  { id: "point-to-point", label: "Schedule · point to point", fields: [["origin","Origin"],["destination","Destination"]] },
-  { id: "port-schedules", label: "Schedule · port calls", fields: [["UNLocationCode","UN/LOCODE"],["facilitySMDGCode","SMDG facility code"],["startDate","Start date"],["endDate","End date"]] },
+  { id: "point-to-point", label: "Schedule · point to point", fields: [["placeOfReceipt","Place of receipt UN/LOCODE"],["placeOfDelivery","Place of delivery UN/LOCODE"],["departureStartDate","Departure start date (YYYY-MM-DD)"],["departureEndDate","Departure end date (YYYY-MM-DD)"],["maxTranshipment","Maximum transshipments"]] },
+  { id: "port-schedules", label: "Schedule · port calls", fields: [["UNLocationCode","UN/LOCODE (required)"],["date","Schedule date (YYYY-MM-DD, required)"],["facilitySMDGCode","SMDG facility code"]] },
   { id: "vessel-schedules", label: "Schedule · vessel calls", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"],["responseScope","Response scope"]] },
   { id: "booking-status", label: "FCL booking · status", fields: [["bookingReference","Carrier booking reference"]] },
 ];
