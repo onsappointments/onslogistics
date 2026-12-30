@@ -25,7 +25,7 @@ export default function MaerskWorkbench() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [bookingPayload, setBookingPayload] = useState("{\\n  \\"serviceContractReference\\": \\"\\",\\n  \\"bookingOffice\\": {},\\n  \\"commodity\\": []\\n}");
+  const [bookingPayload, setBookingPayload] = useState("{}");
   const active = useMemo(() => modules.find((m) => m.id === moduleId), [moduleId]);
 
   function changeModule(id) { setModuleId(id); setValues({}); setResult(null); setError(""); }
@@ -80,7 +80,7 @@ export default function MaerskWorkbench() {
               <div className="mb-5"><h2 className="text-lg font-semibold">{active.label}</h2><p className="mt-1 text-sm text-slate-500">Enter the fields required by the selected Maersk API specification.</p></div>
               {moduleId === "booking-create" ? <label className="block text-sm font-medium text-slate-700">DCSA Ocean Booking v2 JSON payload<textarea value={bookingPayload} onChange={(e) => setBookingPayload(e.target.value)} rows={18} spellCheck={false} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-950 p-4 font-mono text-xs leading-5 text-emerald-100" /><span className="mt-2 block text-xs font-normal text-slate-500">Provide a complete payload matching the Maersk OpenAPI schema. Submission is asynchronous; HTTP 202 is acceptance for processing, not a confirmed booking.</span></label> : <div className="grid gap-4 sm:grid-cols-2">
                 {active.fields.map(([key,label]) => <label key={key} className="block text-sm font-medium text-slate-700">{label}<input value={values[key] || ""} onChange={(e) => setValues((v) => ({...v,[key]:e.target.value}))} placeholder={key} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></label>)}
-              </div>
+              </div>}
               <div className="mt-6 flex items-center gap-3"><button disabled={loading} className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60">{loading ? "Requesting…" : "Run API request"}</button><button type="button" onClick={() => {setValues({});setResult(null);setError("");}} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700">Clear</button></div>
               {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             </form>
