@@ -8,6 +8,7 @@ import { getNextQuoteNumber } from "@/lib/getNextQuoteNumber";
 import sendClientEmail from "@/lib/sendClientEmail";
 import { quoteRequestTemplate } from "@/lib/notifications/quoteRequestTemplate";
 import { customerQuoteAcknowledgementTemplate } from "@/lib/notifications/customerQuoteAcknowledgementTemplate";
+import { sendAiSensyQuoteAlert } from "@/lib/notifications/sendAiSensyQuoteAlert";
 
 export async function POST(req) {
   try {
@@ -133,6 +134,14 @@ export async function POST(req) {
     const finalQuote = await Quote.create(quoteDataToSave);
 
     console.log("VERIFY: Quote created successfully with ID:", finalQuote._id);
+    // Notify all configured sales recipients after the verified quote is saved.
+    // WhatsApp failures are logged but must not prevent quote submission or emails.
+    try {
+      const whatsappResult = await sendAiSensyQuoteAlert(finalQuote);
+      console.log("AISENSY QUOTE ALERT RESULT:", whatsappResult);
+    } catch (whatsappError) {
+      console.error("AISENSY QUOTE ALERT ERROR:", whatsappError?.message);
+    }
     try {
 
   await sendClientEmail({
