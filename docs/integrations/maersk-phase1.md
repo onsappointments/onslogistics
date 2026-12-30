@@ -166,3 +166,62 @@ Keep these values server-side only. The admin-only inbox endpoint is:
 The product and status filters are optional.
 
 **Important:** Maersk must enable the webhook subscriptions and share/provision the matching HMAC secret. The receiver code alone does not register the webhook with Maersk. The supplied specifications describe retry delivery for up to five days; duplicate-safe persistence is therefore essential. Booking notifications cover booking confirmation/cancellation. Tracking `shipmentEvent` notifications should be appended by a future event processor; `transportEvent` and `equipmentEvent` notifications contain replacement batches per transport document. No ERP mutation or downstream event processing is wired at this stage.
+
+
+## LCL booking, document exchange and VGM (standalone)
+
+The workbench and admin API now include the following separate workflows. None
+reads or writes ONS ERP Job, Quote, Shipment or container records.
+
+### LCL Booking API
+
+- Create booking: `POST /lcl-logistics/booking/v3/external/bookings`
+- Upload supporting document: `POST /lcl-logistics/booking/documents`
+- List exchange documents:
+  `GET /lcl-logistics/booking/documents/exchange/{bookingReference}`
+- Fetch booking confirmation:
+  `GET /lcl-logistics/booking/documents/exchange/{bookingReference}/BOOKING_CONFIRMATION`
+
+The API uses OAuth plus Consumer-Key and the separate LCL token endpoint
+(`MAERSK_LCL_TOKEN_URL`, defaulting to `/oauth2/access_token`). Its OpenAPI
+declares no named scope; set `MAERSK_LCL_BOOKING_SCOPE` only if Maersk
+explicitly provisions one. API-Version is sent as 1.0.0.
+
+A successful booking response (HTTP 200) means the request was received and
+returns a `bookingRequestReferenceId`; it is not proof that the booking was
+created in Maersk's backend. The API description says booking confirmation
+typically arrives by email in about four business hours. This spec does not
+provide a booking-status polling endpoint. The document-exchange API can list
+and retrieve documents once available.
+
+Document uploads require Base64 content and metadata. The specification states
+a 10 MB maximum and supported PDF, XLS/XLSX, DOC/DOCX, PNG and JPEG/JPG file
+formats. External document exchange requires the requestor's customer SCV code
+to match the customer code in the JWT scope. Only
+`BOOKING_CONFIRMATION` is documented for external document retrieval.
+
+### Verified Gross Mass (VGM)
+
+- Submit: `PUT /vgm/shipments/{shipmentNumber}/containers/{containerNumber}`
+- Verify/retrieve: `GET /vgm/shipments/{shipmentNumber}/containers`
+
+VGM uses OAuth plus Consumer-Key. Set `MAERSK_VGM_SCOPE` only when provisioned
+by Maersk. A Shipper submission requires `customerCode`; a Terminal submission
+requires `terminalCode`. The payload requires `vgmSource`, `vgm`,
+`vgmUnit` (KGS/LBS), and `vgmMethod` (CALCULATED/SCALED).
+
+HTTP 202 means the submission passed initial validation and was queued. The
+spec says processing typically takes up to 60 seconds; verify the resulting
+value through the GET endpoint rather than treating 202 as final success.
+Production access is gated on successful Stage tests and Maersk review.
+
+### New environment variables
+
+```dotenv
+MAERSK_LCL_BOOKING_SCOPE=
+MAERSK_VGM_SCOPE=
+```
+
+The admin route `/api/integrations/maersk/lcl-vgm` and workbench expose these
+operations for manual testing. Booking JSON and VGM payloads are pasted as
+complete JSON objects; no ERP data is populated or persisted by this phase.
