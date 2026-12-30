@@ -16,6 +16,12 @@ const modules = [
   { id: "port-schedules", label: "Schedule · port calls", fields: [["UNLocationCode","UN/LOCODE (required)"],["date","Schedule date (YYYY-MM-DD, required)"],["facilitySMDGCode","SMDG facility code"]] },
   { id: "vessel-schedules", label: "Schedule · vessel calls", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"],["responseScope","Response scope"]] },
   { id: "booking-create", label: "FCL booking · submit", fields: [] },
+  { id: "lcl-booking", label: "LCL booking · submit", fields: [] },
+  { id: "lcl-upload", label: "LCL document · upload", fields: [] },
+  { id: "lcl-documents", label: "LCL documents · list", fields: [["bookingReference","Maersk booking reference"],["requestor","Customer SCV code"],["requestorParty","Requestor party (optional)"]] },
+  { id: "lcl-document", label: "LCL document · fetch confirmation", fields: [["bookingReference","Maersk booking reference"],["requestor","Customer SCV code"],["requestorParty","Requestor party (optional)"]] },
+  { id: "vgm-submit", label: "VGM · submit", fields: [["shipmentNumber","Maersk shipment number"],["containerNumber","Container number"],["customerCode","Customer code (Shipper)"],["brandCode","Brand code"],["terminalCode","Terminal code (Terminal source)"]] },
+  { id: "vgm", label: "VGM · verify / retrieve", fields: [["shipmentNumber","Maersk shipment number"],["containerNumber","Container number (optional)"],["customerCode","Customer code"],["brandCode","Brand code"]] },
   { id: "booking-status", label: "FCL booking · status", fields: [["bookingReference","Carrier booking reference"]] },
   { id: "webhook-inbox", label: "Webhook inbox", fields: [["product","Product: booking-status / ocean-track-and-trace"],["status","Status: received / processed / failed"],["limit","Maximum events (1–100)"]] },
 ];
@@ -37,16 +43,16 @@ export default function MaerskWorkbench() {
     Object.entries(values).forEach(([key, value]) => { if (value.trim()) query.set(key, value.trim()); });
     let endpoint = "/api/integrations/maersk/reference";
     let requestOptions = { cache: "no-store" };
-    if (moduleId === "booking-create") {
+    if (["booking-create","lcl-booking","lcl-upload","vgm-submit"].includes(moduleId)) {
       let parsed;
       try { parsed = JSON.parse(bookingPayload); }
       catch { setError("Booking payload must be valid JSON."); setLoading(false); return; }
       endpoint = "/api/integrations/maersk/booking";
       requestOptions = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed), cache: "no-store" };
     }
-    if (moduleId === "booking-create") { /* POST request options were prepared above. */ }
+    if (["booking-create","lcl-booking","lcl-upload","vgm-submit"].includes(moduleId)) { /* POST request options were prepared above. */ }
     else if (moduleId === "webhook-inbox") { endpoint = "/api/integrations/maersk/webhook-events"; }
-    else if (moduleId === "booking-status") {
+    else if (["lcl-documents","lcl-document","vgm"].includes(moduleId)) {\n      endpoint = "/api/integrations/maersk/lcl-vgm";\n      query.set("action", moduleId);\n    } else if (moduleId === "booking-status") {
       endpoint = "/api/integrations/maersk/booking";
       query.set("bookingReference", values.bookingReference || "");
     } else if (["active-ports","active-vessels","point-to-point","port-schedules","vessel-schedules"].includes(moduleId)) {
@@ -57,7 +63,7 @@ export default function MaerskWorkbench() {
       query.set("mode", moduleId === "tracking-fcl" ? "fcl" : "lcl");
     } else query.set("action", moduleId);
     try {
-      const response = await fetch(endpoint + (moduleId === "booking-create" ? "" : "?" + query.toString()), requestOptions);
+      const response = await fetch(endpoint + (["booking-create","lcl-booking","lcl-upload","vgm-submit"].includes(moduleId) ? "" : "?" + query.toString()), requestOptions);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Request failed");
       setResult(payload);
@@ -80,7 +86,7 @@ export default function MaerskWorkbench() {
           <section className="min-w-0 space-y-5">
             <form onSubmit={run} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
               <div className="mb-5"><h2 className="text-lg font-semibold">{active.label}</h2><p className="mt-1 text-sm text-slate-500">Enter the fields required by the selected Maersk API specification.</p></div>
-              {moduleId === "booking-create" ? <label className="block text-sm font-medium text-slate-700">DCSA Ocean Booking v2 JSON payload<textarea value={bookingPayload} onChange={(e) => setBookingPayload(e.target.value)} rows={18} spellCheck={false} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-950 p-4 font-mono text-xs leading-5 text-emerald-100" /><span className="mt-2 block text-xs font-normal text-slate-500">Provide a complete payload matching the Maersk OpenAPI schema. Submission is asynchronous; HTTP 202 is acceptance for processing, not a confirmed booking.</span></label> : <div className="grid gap-4 sm:grid-cols-2">
+              {["booking-create","lcl-booking","lcl-upload","vgm-submit"].includes(moduleId) ? <label className="block text-sm font-medium text-slate-700">{moduleId === "booking-create" ? "DCSA Ocean Booking v2 JSON payload" : moduleId === "lcl-booking" ? "Complete Maersk LCL BookingRequest JSON payload" : moduleId === "lcl-upload" ? "Complete LCL BookingDocumentRequest JSON payload" : "VGMSubmissionRequest JSON payload"}<textarea value={bookingPayload} onChange={(e) => setBookingPayload(e.target.value)} rows={18} spellCheck={false} className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-950 p-4 font-mono text-xs leading-5 text-emerald-100" /><span className="mt-2 block text-xs font-normal text-slate-500">Provide a complete payload matching the Maersk OpenAPI schema. LCL booking acknowledgement and VGM submission are asynchronous; acceptance is not final confirmation.</span></label> : <div className="grid gap-4 sm:grid-cols-2">
                 {active.fields.map(([key,label]) => <label key={key} className="block text-sm font-medium text-slate-700">{label}<input value={values[key] || ""} onChange={(e) => setValues((v) => ({...v,[key]:e.target.value}))} placeholder={key} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" /></label>)}
               </div>}
               <div className="mt-6 flex items-center gap-3"><button disabled={loading} className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60">{loading ? "Requesting…" : "Run API request"}</button><button type="button" onClick={() => {setValues({});setResult(null);setError("");}} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700">Clear</button></div>
