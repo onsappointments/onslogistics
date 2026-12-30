@@ -92,3 +92,37 @@ messages to browser clients.
    booking-office selection, contract/quotation references, and document flows.
 6. Add integration tests using mocked Maersk responses, then run the repository
    build and stage smoke tests.
+
+
+## Standalone workbench
+
+The Maersk integration is intentionally isolated from ERP data at this stage.
+The admin-only workbench is available at `/maersk-workbench` and its API routes
+are under `/api/integrations/maersk`.
+
+Current standalone capabilities:
+- Reference lookups: locations, carrier locations, vessels, booking offices,
+  commodity classifications, and shipment deadlines.
+- FCL DCSA Ocean Track & Trace and LCL Track & Trace queries.
+- FCL DCSA Ocean Booking v2 request submission and asynchronous status polling.
+- Raw JSON response display in the workbench for integration testing.
+
+The booking POST response is an asynchronous acceptance only. A 202 response
+must not be shown as a confirmed booking; poll the returned booking reference
+until Maersk reports a confirmed or cancelled state.
+
+All workbench endpoints require an authenticated ONS admin session. They do not
+create, update, or read ERP Job, Quote, Shipment, or container records.
+
+### Remaining integration gates
+
+- Commercial Schedules API adapters and UI.
+- Webhook receiver endpoints with signature verification and persistent event
+  inbox / replay protection.
+- LCL booking and VGM/document workflows.
+- Automated tests, lint and a clean production build.
+- Live stage verification with credentials and Maersk product access.
+
+No pre-booking freight rate quote endpoint was identified in the supplied API
+catalogue. Booking submission must use an existing contract or spot quotation
+reference; it is not a rate calculation operation.
