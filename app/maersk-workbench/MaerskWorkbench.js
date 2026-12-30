@@ -47,12 +47,19 @@ export default function MaerskWorkbench() {
       let parsed;
       try { parsed = JSON.parse(bookingPayload); }
       catch { setError("Booking payload must be valid JSON."); setLoading(false); return; }
-      endpoint = "/api/integrations/maersk/booking";
-      requestOptions = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed), cache: "no-store" };
+      endpoint = moduleId === "booking-create" ? "/api/integrations/maersk/booking" : "/api/integrations/maersk/lcl-vgm";
+      const postBody = moduleId === "booking-create" ? parsed
+        : moduleId === "vgm-submit"
+          ? { action: moduleId, ...Object.fromEntries(Object.entries(values).filter(([key, value]) => value.trim())), vgm: parsed }
+          : { action: moduleId, ...parsed };
+      requestOptions = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(postBody), cache: "no-store" };
     }
     if (["booking-create","lcl-booking","lcl-upload","vgm-submit"].includes(moduleId)) { /* POST request options were prepared above. */ }
     else if (moduleId === "webhook-inbox") { endpoint = "/api/integrations/maersk/webhook-events"; }
-    else if (["lcl-documents","lcl-document","vgm"].includes(moduleId)) {\n      endpoint = "/api/integrations/maersk/lcl-vgm";\n      query.set("action", moduleId);\n    } else if (moduleId === "booking-status") {
+    else if (["lcl-documents","lcl-document","vgm"].includes(moduleId)) {
+      endpoint = "/api/integrations/maersk/lcl-vgm";
+      query.set("action", moduleId);
+    } else if (moduleId === "booking-status") {
       endpoint = "/api/integrations/maersk/booking";
       query.set("bookingReference", values.bookingReference || "");
     } else if (["active-ports","active-vessels","point-to-point","port-schedules","vessel-schedules"].includes(moduleId)) {
