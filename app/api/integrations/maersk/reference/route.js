@@ -69,7 +69,7 @@ export async function GET(request) {
       default:
         return NextResponse.json({ error: "Unknown reference action" }, { status: 400 });
     }
-    return NextResponse.json({ success: true, action, environment: process.env.MAERSK_ENVIRONMENT || "stage", ...result.data }, { status: 200 });
+    return NextResponse.json({ success: true, action, environment: process.env.MAERSK_ENVIRONMENT || "stage", data: result.data, nextPage: result.headers.get("Next-Page") || null }, { status: 200 });
   } catch (error) {
     console.error("[Maersk reference API]", error);
     return NextResponse.json({
