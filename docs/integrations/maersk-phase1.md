@@ -142,6 +142,14 @@ The standalone workbench also exposes the DCSA Commercial Schedules product:
 
 This product is API-key authenticated with the Consumer-Key. Its published quota is 50 calls per hour per Consumer Key, so avoid rapid manual polling. Point-to-point routes provide estimated transport legs and timings, not a freight rate. The point-to-point endpoint does not paginate; port and vessel schedules support pagination.
 
+The DCSA Commercial Schedules workbench fields and request adapters are aligned to the published query contract:
+- Active Ports requires `carrierCodes` (MAEU and/or MAEI) and supports optional ISO two-letter `countryCodes`.
+- Active Vessels is a parameterless GET operation; no vessel/service/voyage query fields are sent.
+- Vessel Schedules exposes vessel IMO/name, service, voyage, location, facility, operator, date-range and response-scope filters.
+- Port and Vessel Schedules accept `limit` (1–10) and `cursor`; the response reads the `Next-Page-Cursor` header and the workbench can request the next page while retaining the current filters.
+- Schedule filters are validated server-side before any upstream request. Validation failures return HTTP 400.
+- Workbench errors include a bounded, sanitised upstream message and status. Server diagnostics record environment, endpoint path, status, content type, request/correlation ID and duration; query values and credentials are not logged.
+
 The workbench's booking-status panel polls an asynchronous FCL booking using the carrier booking reference. Booking submission is still available through the protected POST endpoint; a JSON editor for the complete DCSA payload is the next UI improvement.
 
 
