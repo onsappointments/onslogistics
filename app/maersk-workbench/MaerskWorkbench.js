@@ -77,7 +77,7 @@ export default function MaerskWorkbench() {
       try { payload = raw ? JSON.parse(raw) : {}; }
       catch { payload = { error: raw || "The server returned a non-JSON response." }; }
       if (!response.ok) {
-        const details = [payload.error, payload.upstreamStatus ? `Upstream HTTP ${payload.upstreamStatus}` : null, payload.upstreamMessage, payload.requestId ? `Request ID: ${payload.requestId}` : null].filter(Boolean).join("\\n");
+        const details = [payload.error, payload.upstreamStatus ? `Upstream HTTP ${payload.upstreamStatus}` : null, payload.upstreamMessage, payload.requestId ? `Request ID: ${payload.requestId}` : null].filter(Boolean).join("\n");
         throw new Error(details || `Request failed (HTTP ${response.status})`);
       }
       setResult(payload);
