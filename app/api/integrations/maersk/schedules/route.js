@@ -22,10 +22,10 @@ const ENDPOINTS = {
 
 function safeUpstreamMessage(data) {
   if (typeof data === "string") {
-    const plain = data.replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-      .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    const plain = data.replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
       .replace(/<[^>]*>/g, " ")
-      .replace(/\\s+/g, " ").trim();
+      .replace(/\s+/g, " ").trim();
     return (plain || "Maersk returned a non-JSON error response").slice(0, 1200);
   }
   if (data && typeof data === "object") {
