@@ -14,10 +14,12 @@ async function requireAdmin() {
 }
 function failure(error) {
   console.error("[Maersk standalone LCL/VGM]", error);
+  const status = Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : 502;
   return NextResponse.json({
-    success: false, error: error.message || "Maersk request failed",
-    upstreamStatus: error.status || null, details: error.data || null,
-  }, { status: error.status >= 400 && error.status < 600 ? error.status : 502 });
+    success: false,
+    error: status === 502 ? "Maersk request could not be completed" : "Maersk rejected the request",
+    upstreamStatus: status === 502 ? null : status,
+  }, { status });
 }
 
 /** Admin-only standalone endpoint; it intentionally does not access ERP records. */
