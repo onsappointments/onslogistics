@@ -1,11 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { loadLegacyArticles } from "./load-legacy-articles.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { prepareLegacy, migrateLegacy, verifyLegacy, requireMigration } from "../lib/articles/core.mjs";
 
-// Import the unchanged JS literal without assuming a package-wide ESM setting.
-const legacyURL = new URL("../lib/data.js", import.meta.url);
-const code = await readFile(legacyURL, "utf8");
-const { articles } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
+const articles = await loadLegacyArticles();
 if (!isDeepStrictEqual(articles, JSON.parse(JSON.stringify(articles)))) throw new Error("Legacy data is not losslessly JSON serializable");
 const snapshot = prepareLegacy(articles);
 const args = process.argv.slice(2);

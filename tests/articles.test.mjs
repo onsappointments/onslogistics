@@ -1,10 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { loadLegacyArticles } from "../scripts/load-legacy-articles.mjs";
 import { authorized, COLLECTION, MIGRATIONS, MARKER, prepareLegacy, migrateLegacy, verifyLegacy, requireMigration, validateArticle, publishArticle, payloadHash } from "../lib/articles/core.mjs";
 
-const code = await readFile(new URL("../lib/data.js", import.meta.url), "utf8");
-const { articles } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
+const articles = await loadLegacyArticles();
 const snapshot = prepareLegacy(articles);
 const copy = value => structuredClone(value);
 function memoryDB() {
