@@ -30,7 +30,7 @@ function safeUpstreamMessage(data) {
   }
   if (data && typeof data === "object") {
     const message = data.message || data.detail || data.title || data.error;
-    if (typeof message === "string") return message.replace(/(consumer-key|authorization|token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]").slice(0, 1200);
+    if (typeof message === "string") return message.replace(/(consumer-key|authorization|token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]").slice(0, 1200);
     return JSON.stringify(data).slice(0, 1200);
   }
   return null;
