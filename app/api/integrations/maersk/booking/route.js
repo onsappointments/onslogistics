@@ -18,7 +18,7 @@ export async function GET(request) {
     return NextResponse.json({ success: true, data: result.data });
   } catch (error) {
     console.error("[Maersk booking status]", error);
-    return NextResponse.json({ success: false, error: error.message, upstreamStatus: error.status || null, details: error.data || null }, { status: error.status || 502 });
+    return NextResponse.json({ success: false, error: "Maersk request could not be completed", upstreamStatus: Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null,  }, { status: error.status || 502 });
   }
 }
 
@@ -31,6 +31,6 @@ export async function POST(request) {
     return NextResponse.json({ success: true, accepted: true, data: result.data }, { status: result.status || 202 });
   } catch (error) {
     console.error("[Maersk booking create]", error);
-    return NextResponse.json({ success: false, error: error.message, upstreamStatus: error.status || null, details: error.data || null }, { status: error.status || 502 });
+    return NextResponse.json({ success: false, error: "Maersk request could not be completed", upstreamStatus: Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null,  }, { status: error.status || 502 });
   }
 }
