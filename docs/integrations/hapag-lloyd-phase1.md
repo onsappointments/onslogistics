@@ -165,3 +165,22 @@ Start with the mock endpoints and schema-level validation. Do not call productio
 - No Hapag-Lloyd live API request has been made.
 - No credentials have been configured.
 - No booking or other production mutation has been attempted.
+
+## Phase 1 adapter implementation (initial)
+
+The first provider-specific adapter implementation now exists under `lib/integrations/hapag-lloyd/`.
+
+Implemented operations:
+- `getPointToPointRoutes(input)` — validates required UN/LOCODEs, date ranges, service types, transhipment count and page size before issuing a GET.
+- `getVesselSchedules(input)` — validates that at least one supported vessel/service/location filter is present, validates IMO/UN/LOCODE/date/page-size inputs, and supports cursor-only subsequent-page requests.
+- Shared server-side GET client — selects mock or production host from configuration, sends the documented `X-IBM-Client-Id` and `X-IBM-Client-Secret` headers, applies a request timeout, parses JSON, exposes pagination/API-version metadata, and returns structured upstream errors.
+
+Environment variables (server-side only):
+- `HAPAG_LLOYD_ENV=mock` (default; use `production` only after credentials and access are approved)
+- `HAPAG_LLOYD_CLIENT_ID`
+- `HAPAG_LLOYD_CLIENT_SECRET`
+- `HAPAG_LLOYD_TIMEOUT_MS=15000` (optional)
+
+The adapter does not contain UI, ERP Job/Container persistence, customer notifications, or booking submission. The Prices API is not part of this first implementation. The mock environment still requires valid application credentials unless Hapag-Lloyd explicitly documents otherwise.
+
+Verification at this stage is source-level only. No runtime build, lint, unit test, or mock API call has yet been executed in this environment. These checks must be run from a repository checkout before treating the implementation as validated.
