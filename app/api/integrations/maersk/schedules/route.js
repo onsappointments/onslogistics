@@ -44,9 +44,9 @@ export async function GET(request) {
     console.error("[Maersk schedules API]", error);
     return NextResponse.json({
       success: false,
-      error: error.message || "Maersk schedules request failed",
-      upstreamStatus: error.status || null,
-      details: error.data || null,
+      error: "Maersk request could not be completed",
+      upstreamStatus: Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null,
+      
     }, { status: error.status && error.status >= 400 && error.status < 600 ? error.status : 502 });
   }
 }
