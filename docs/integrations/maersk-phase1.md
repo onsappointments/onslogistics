@@ -114,14 +114,18 @@ until Maersk reports a confirmed or cancelled state.
 All workbench endpoints require an authenticated ONS admin session. They do not
 create, update, or read ERP Job, Quote, Shipment, or container records.
 
-### Remaining integration gates
+### Current implementation status
 
-- Commercial Schedules API adapters and UI.
-- Webhook receiver endpoints with signature verification and persistent event
-  inbox / replay protection.
-- LCL booking and VGM/document workflows.
-- Automated tests, lint and a clean production build.
-- Live stage verification with credentials and Maersk product access.
+- Commercial Schedules adapters and workbench UI are implemented, including
+  active ports, active vessels, point-to-point routes, port schedules and
+  vessel schedules.
+- Booking and tracking webhook receivers are implemented with HMAC signature
+  verification, CloudEvents envelope validation and idempotent event storage.
+- Standalone LCL booking, document exchange and VGM routes are implemented.
+- Automated regression tests, a clean production build, lint verification and
+  live stage smoke tests remain release gates.
+- Live stage verification requires valid credentials, provisioned product
+  entitlements and (for webhooks) an approved subscription plus its HMAC secret.
 
 No pre-booking freight rate quote endpoint was identified in the supplied API
 catalogue. Booking submission must use an existing contract or spot quotation
