@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
+import { getMaerskConfig } from "@/lib/maersk/config";
 import {
   getMaerskActivePorts,
   getMaerskActiveVessels,
@@ -11,7 +12,31 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Keep this workbench endpoint admin-only; all Maersk credentials stay server-side. */
+const ENDPOINTS = {
+  "active-ports": "/ocean/commercial-schedules/dcsa/v1/active-ports",
+  "active-vessels": "/ocean/commercial-schedules/dcsa/v1/active-vessels",
+  "point-to-point": "/ocean/commercial-schedules/dcsa/v1/point-to-point-routes",
+  "port-schedules": "/ocean/commercial-schedules/dcsa/v1/port-schedules",
+  "vessel-schedules": "/ocean/commercial-schedules/dcsa/v1/vessel-schedules",
+};
+
+function safeUpstreamMessage(data) {
+  if (typeof data === "string") {
+    const plain = data.replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+      .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\\s+/g, " ").trim();
+    return (plain || "Maersk returned a non-JSON error response").slice(0, 1200);
+  }
+  if (data && typeof data === "object") {
+    const message = data.message || data.detail || data.title || data.error;
+    if (typeof message === "string") return message.replace(/(consumer-key|authorization|token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]").slice(0, 1200);
+    return JSON.stringify(data).slice(0, 1200);
+  }
+  return null;
+}
+
+/** Admin-only diagnostics and read-only DCSA commercial schedule requests. */
 export async function GET(request) {
   const session = await getServerSession(authOptions);
   if (session?.user?.role !== "admin") {
@@ -20,42 +45,68 @@ export async function GET(request) {
 
   const params = new URL(request.url).searchParams;
   const action = params.get("action");
+  const endpointPath = ENDPOINTS[action];
+  if (!endpointPath) return NextResponse.json({ error: "Unknown schedules action" }, { status: 400 });
+
   const filters = Object.fromEntries(params.entries());
   delete filters.action;
+  const startedAt = Date.now();
+  let environment = process.env.MAERSK_ENVIRONMENT || "stage";
 
   try {
+    environment = getMaerskConfig().environment;
     let result;
     switch (action) {
       case "active-ports": result = await getMaerskActivePorts(filters); break;
-      case "active-vessels": result = await getMaerskActiveVessels(filters); break;
+      case "active-vessels": result = await getMaerskActiveVessels(); break;
       case "point-to-point": result = await getMaerskPointToPointRoutes(filters); break;
       case "port-schedules": result = await getMaerskPortSchedules(filters); break;
       case "vessel-schedules": result = await getMaerskVesselSchedules(filters); break;
-      default: return NextResponse.json({ error: "Unknown schedules action" }, { status: 400 });
     }
+
+    const nextPageCursor = result.headers.get("Next-Page-Cursor") || null;
     return NextResponse.json({
       success: true,
       action,
-      environment: process.env.MAERSK_ENVIRONMENT || "stage",
+      environment,
+      endpoint: endpointPath,
       data: result.data,
-      nextPage: result.headers.get("Next-Page") || null,
+      nextPageCursor,
+      diagnostics: {
+        upstreamStatus: result.status,
+        durationMs: Date.now() - startedAt,
+      },
     });
   } catch (error) {
-    // Log the upstream response body in a readable form for Stage diagnostics.
-    // Do not log request headers, tokens, or Consumer-Key credentials.
-    console.error(
-      "[Maersk schedules API]",
-      JSON.stringify({
-        message: error?.message || "Unknown Maersk error",
-        status: error?.status ?? null,
-        data: error?.data ?? null,
-      }, null, 2)
-    );
+    const status = Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null;
+    const upstreamMessage = safeUpstreamMessage(error?.data);
+    const requestId = error?.responseHeaders?.get?.("x-request-id")
+      || error?.responseHeaders?.get?.("x-correlation-id")
+      || error?.responseHeaders?.get?.("traceparent")
+      || null;
+
+    // Never log query values, request headers, tokens, Consumer-Key, or secrets.
+    console.error("[Maersk schedules diagnostic]", JSON.stringify({
+      action,
+      environment,
+      endpoint: endpointPath,
+      status,
+      message: error?.message || "Unknown Maersk error",
+      upstreamMessage,
+      contentType: error?.responseHeaders?.get?.("content-type") || null,
+      requestId,
+      durationMs: Date.now() - startedAt,
+    }));
 
     return NextResponse.json({
       success: false,
+      action,
+      environment,
+      endpoint: endpointPath,
       error: "Maersk request could not be completed",
-      upstreamStatus: Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null,
-    }, { status: error.status && error.status >= 400 && error.status < 600 ? error.status : 502 });
+      upstreamStatus: status,
+      upstreamMessage,
+      requestId,
+    }, { status: status || 502 });
   }
 }
