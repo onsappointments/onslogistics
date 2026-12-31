@@ -10,7 +10,7 @@ const modules = [
   { id: "deadlines", label: "Shipment deadlines", fields: [["vesselIMONumber","Vessel IMO number"],["voyage","Voyage"],["UNLocationCode","Load port UN/LOCODE"],["ISOCountryCode","ISO country code"],["portOfLoad","Port of load"]] },
   { id: "tracking-fcl", label: "FCL tracking", fields: [["carrierBookingReference","Carrier booking reference"],["transportDocumentReference","B/L reference"],["equipmentReference","Container number"]] },
   { id: "tracking-lcl", label: "LCL tracking", fields: [["documentNumber","HBL / MBL / booking number"]] },
-  { id: "active-ports", label: "Schedule · active ports", fields: [["UNLocationCode","UN/LOCODE"],["facilitySMDGCode","SMDG facility code"]] },
+  { id: "active-ports", label: "Schedule · active ports", fields: [["carrierCodes","Carrier codes (required; comma-separated if multiple)"]] },
   { id: "active-vessels", label: "Schedule · active vessels", fields: [["vesselOperatorCarrierCode","Vessel operator carrier code"],["carrierServiceCode","Carrier service code"],["carrierVoyageNumber","Carrier voyage number"]] },
   { id: "point-to-point", label: "Schedule · point to point", fields: [["placeOfReceipt","Place of receipt UN/LOCODE"],["placeOfDelivery","Place of delivery UN/LOCODE"],["vesselOperatorCarrierCode","Vessel operator carrier code (optional)"],["departureStartDate","Departure start date (YYYY-MM-DD)"],["departureEndDate","Departure end date (YYYY-MM-DD)"],["maxTranshipment","Maximum transshipments"]] },
   { id: "port-schedules", label: "Schedule · port calls", fields: [["UNLocationCode","UN/LOCODE (required)"],["date","Schedule date (YYYY-MM-DD, required)"],["facilitySMDGCode","SMDG facility code"]] },
