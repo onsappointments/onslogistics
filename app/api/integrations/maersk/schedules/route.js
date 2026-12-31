@@ -41,12 +41,21 @@ export async function GET(request) {
       nextPage: result.headers.get("Next-Page") || null,
     });
   } catch (error) {
-    console.error("[Maersk schedules API]", error);
+    // Log the upstream response body in a readable form for Stage diagnostics.
+    // Do not log request headers, tokens, or Consumer-Key credentials.
+    console.error(
+      "[Maersk schedules API]",
+      JSON.stringify({
+        message: error?.message || "Unknown Maersk error",
+        status: error?.status ?? null,
+        data: error?.data ?? null,
+      }, null, 2)
+    );
+
     return NextResponse.json({
       success: false,
       error: "Maersk request could not be completed",
       upstreamStatus: Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null,
-      
     }, { status: error.status && error.status >= 400 && error.status < 600 ? error.status : 502 });
   }
 }
