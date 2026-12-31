@@ -31,8 +31,8 @@ export async function GET(request) {
   } catch (error) {
     console.error("[Maersk tracking API]", error);
     return NextResponse.json({
-      success: false, error: error.message || "Maersk tracking failed",
-      upstreamStatus: error.status || null, details: error.data || null,
+      success: false, error: "Maersk request could not be completed",
+      upstreamStatus: Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : null, 
     }, { status: error.status && error.status >= 400 && error.status < 600 ? error.status : 502 });
   }
 }
