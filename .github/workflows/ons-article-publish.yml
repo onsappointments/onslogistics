@@ -1,0 +1,86 @@
+name: ONS article publishing relay
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+concurrency:
+  group: ons-article-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    # Only the authenticated repository owner may submit a publishing request.
+    if: >-
+      github.repository == 'onsappointments/onslogistics' &&
+      github.event.issue.user.login == 'onsappointments' &&
+      github.event.issue.user.id == 244666695 &&
+      github.event.sender.id == 244666695 &&
+      (github.event.issue.title == 'ONS Article Relay Check' ||
+       startsWith(github.event.issue.title, 'ONS Article Publish ONS27-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Submit verified public article to ONS API
+        env:
+          ARTICLES_PUBLISH_TOKEN: ${{ secrets.ARTICLES_PUBLISH_TOKEN }}
+          GH_RELAY_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const { issue, sender, repository } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          if (repository.full_name !== 'onsappointments/onslogistics' ||
+              issue.user.id !== 244666695 || sender.id !== 244666695 ||
+              issue.user.login !== 'onsappointments') throw new Error('Unauthorized relay event');
+          const health = issue.title === 'ONS Article Relay Check';
+          const allowed = /^ONS Article Publish ONS27-\d{3}$/.test(issue.title);
+          if (!health && !allowed) throw new Error('Invalid relay title');
+          const endpoint = 'https://www.onslog.com/api/articles';
+          const issueURL = 'https://api.github.com/repos/onsappointments/onslogistics/issues/' + issue.number;
+          async function github(method, url, body) {
+            const result = await fetch(url, {
+              method, headers: {
+                Authorization: 'Bearer ' + process.env.GH_RELAY_TOKEN,
+                Accept: 'application/vnd.github+json', 'Content-Type': 'application/json'
+              }, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(15000)
+            });
+            if (!result.ok) throw new Error('GitHub status update failed: ' + result.status);
+          }
+          let resultMessage, success = false;
+          try {
+            const token = process.env.ARTICLES_PUBLISH_TOKEN;
+            if (!token || token.length < 32) throw new Error('Publishing secret missing or invalid');
+            let payload = {};
+            if (!health) {
+              if (typeof issue.body !== 'string' || Buffer.byteLength(issue.body) > 60000) throw new Error('Invalid article request size');
+              payload = JSON.parse(issue.body);
+              if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+                  !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(payload.slug || '') ||
+                  typeof payload.title !== 'string') throw new Error('Invalid article request shape');
+            }
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload), redirect: 'error', signal: AbortSignal.timeout(60000)
+            });
+            const json = await response.json().catch(() => null);
+            if (health) {
+              // A deliberately invalid payload reaches validation only after auth.
+              success = response.status === 400 && json?.success === false;
+              resultMessage = success
+                ? 'ONS relay check passed: production API accepted authentication and rejected an intentionally invalid test body. No article was created.'
+                : 'ONS relay check failed: HTTP ' + response.status + '. No article was submitted.';
+            } else {
+              success = [200,201].includes(response.status) && json?.success === true && json.slug === payload.slug &&
+                json.path === '/resources/' + payload.slug;
+              resultMessage = success
+                ? 'ONS article ' + (response.status === 201 ? 'published' : 'already published (idempotent retry)') + ': https://www.onslog.com' + json.path
+                : 'ONS article publish did not confirm success: HTTP ' + response.status + '. Check the API and existing slug; do not create another slug to bypass a duplicate.';
+            }
+          } catch {
+            resultMessage = 'ONS publishing relay failed before a confirmed result. Check workflow and API configuration; do not assume publication.';
+          }
+          await github('POST', issueURL + '/comments', { body: resultMessage });
+          if (success) await github('PATCH', issueURL, { state: 'closed' });
+          if (!success) throw new Error('ONS relay did not confirm success');
+          JS
