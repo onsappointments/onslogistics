@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { listArticles } from "@/lib/articles/repository";
 import FeaturedArticleToast from "@/Components/home/Featuredarticletoast";
 import styles from "./home.module.css";
 
-export default function HomeHero() {
+export default async function HomeHero() {
+  const featuredArticles = (await listArticles({ summaries: true })).filter(a => a.featured);
   return (
     <section className={styles.hero} aria-labelledby="home-hero-heading">
       <div className={styles.heroCopy}>
@@ -37,8 +39,9 @@ export default function HomeHero() {
           sizes="(max-width: 767px) 100vw, 55vw"
           className={styles.coverImage}
         />
-        <FeaturedArticleToast />
+        <FeaturedArticleToast featuredArticles={featuredArticles} />
       </div>
     </section>
   );
 }
+

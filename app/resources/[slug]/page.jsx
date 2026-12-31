@@ -1,6 +1,6 @@
-import { articles } from "@/lib/data";
+import { findArticle, listArticles } from "@/lib/articles/repository";
+import { notFound } from "next/navigation";
 import {
-  getArticleBySlug,
   getRelatedArticles,
 } from "@/lib/utils";
 
@@ -15,12 +15,9 @@ import { extractFAQs } from "@/lib/faqExtractor";
 import RelatedFAQs from "@/Components/resources/RelatedFAQs";
 import ResourceComments from "@/Components/resources/ResourceComments";
 
-// 🔹 Static generation (SEO boost)
-export async function generateStaticParams() {
-  return articles.map((a) => ({
-    slug: a.slug,
-  }));
-}
+// Read the current database on demand, including slugs published after deployment.
+const getArticle = findArticle;
+export const dynamic = "force-dynamic";
 
 // 🔹 Helper (same as toc)
 function slugify(text) {
@@ -34,9 +31,7 @@ function slugify(text) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
 
-  const article = articles.find(
-    (a) => a.slug === slug
-  );
+  const article = await getArticle(slug);
   if (!article) {
     return {
       title: "Article Not Found | ONS Logistics",
@@ -84,9 +79,10 @@ export async function generateMetadata({ params }) {
 export default async function ArticlePage({ params }) {
   const { slug } = await params;
 
-  const article = getArticleBySlug(slug, articles);
+  const article = await getArticle(slug);
 
-  if (!article) return <div>Not found</div>;
+  if (!article) notFound();
+  const articles = await listArticles({ summaries: true });
 
   const related = getRelatedArticles(article, articles);
   const toc = generateTOC(article);
@@ -268,7 +264,7 @@ export default async function ArticlePage({ params }) {
               "@type": "WebPage",
               "@id": `https://onslog.com/resources/${article.slug}`,
             },
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
       <script
@@ -285,7 +281,7 @@ export default async function ArticlePage({ params }) {
                 text: faq.answer,
               },
             })),
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
       </div>

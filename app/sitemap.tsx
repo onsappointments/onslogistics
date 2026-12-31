@@ -1,5 +1,7 @@
 import { MetadataRoute } from "next";
-import { articles } from "@/lib/data";
+import { listArticles } from "@/lib/articles/repository";
+
+export const dynamic = "force-dynamic";
 
 const baseUrl =(
   process.env.NEXT_PUBLIC_SITE_URL || "https://onslog.com").trim() ;
@@ -17,16 +19,16 @@ const faqCategories = [
   "india",
 ];
 
-// ✅ FIXED: simple sync function
-function getResourcePosts() {
-  return articles.map((a) => ({
+async function getResourcePosts() {
+  const articles = await listArticles({ summaries: true });
+  return articles.map((a: { slug: string }) => ({
     slug: a.slug,
     updatedAt: new Date(),
   }));
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const resourcePosts = getResourcePosts();
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const resourcePosts = await getResourcePosts();
 
   return [
     // ── Core pages ─────────────────────────────

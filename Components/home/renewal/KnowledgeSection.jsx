@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { articles } from "@/lib/data";
+import { listArticles } from "@/lib/articles/repository";
 import { learningLinks, toolLinks } from "./content";
 import styles from "./home.module.css";
 
-// Keep article metadata on the server and derive links from the existing source.
-const featuredArticles = articles.filter((article) => article.featured);
 
 // Prioritise service, shipment-planning and route-specific intent on the homepage.
 // The existing article catalogue remains the source of valid destinations.
-const delhiArticleLinks = [
+const delhiLinkDefinitions = [
   { slug: "top-custom-broker-in-delhi", label: "Customs broker in Delhi" },
   { slug: "freight-forwarders-in-delhi", label: "Freight forwarders in Delhi" },
   { slug: "logistics-for-manufacturers-exporters-delhi-ncr", label: "Logistics for manufacturers & exporters in Delhi NCR" },
@@ -18,9 +16,12 @@ const delhiArticleLinks = [
   { slug: "air-freight-vs-sea-freight-delhi", label: "Air freight vs sea freight in Delhi" },
   { slug: "delhi-to-mundra-port-shipping", label: "Delhi to Mundra Port shipping" },
   { slug: "delhi-to-nhava-sheva-shipping", label: "Delhi to Nhava Sheva (JNPT) shipping" },
-].filter(({ slug }) => articles.some((article) => article.slug === slug));
+];
 
-export default function KnowledgeSection() {
+export default async function KnowledgeSection() {
+  const articles = await listArticles({ summaries: true });
+  const featuredArticles = articles.filter(article => article.featured);
+  const delhiArticleLinks = delhiLinkDefinitions.filter(({ slug }) => articles.some(article => article.slug === slug));
   return (
     <section id="knowledge" className={styles.knowledgeSection} aria-labelledby="knowledge-heading">
       <div className={styles.container}>
@@ -104,3 +105,4 @@ export default function KnowledgeSection() {
     </section>
   );
 }
+

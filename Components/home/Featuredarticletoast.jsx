@@ -3,13 +3,23 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X, BookOpen, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { articles } from "@/lib/data";
 
-const featuredArticles = articles.filter((a) => a.featured);
 const AUTO_CYCLE_MS    = 7000;
 const INITIAL_DELAY_MS = 2000;
 
-export default function FeaturedArticleToast() {
+export default function FeaturedArticleToast({ featuredArticles: initialFeatured }) {
+  const [remoteFeatured, setRemoteFeatured] = useState([]);
+  const featuredArticles = initialFeatured ?? remoteFeatured;
+  // The older client-only Hero also uses this toast. Read only public summaries.
+  useEffect(() => {
+    if (initialFeatured !== undefined) return;
+    const controller = new AbortController();
+    fetch("/api/articles", { signal: controller.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (Array.isArray(data?.featured)) setRemoteFeatured(data.featured); })
+      .catch(() => { /* a failed request does not block the hero */ });
+    return () => controller.abort();
+  }, [initialFeatured]);
   const [visible,   setVisible]   = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [idx,       setIdx]       = useState(0);
@@ -39,7 +49,7 @@ export default function FeaturedArticleToast() {
       clearInterval(progressTimer);
       clearInterval(cycleTimer);
     };
-  }, [visible, dismissed, paused]);
+  }, [visible, dismissed, paused, featuredArticles.length]);
 
   const goTo = (dir) => {
     setIdx((i) => (i + dir + featuredArticles.length) % featuredArticles.length);
@@ -48,7 +58,7 @@ export default function FeaturedArticleToast() {
 
   if (dismissed || featuredArticles.length === 0) return null;
 
-  const article = featuredArticles[idx];
+  const article = featuredArticles[idx % featuredArticles.length];
 
   return (
     <div
