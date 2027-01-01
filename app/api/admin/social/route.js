@@ -40,7 +40,7 @@ export async function PATCH(req) {
     const { id, action } = await req.json();
     if (!/^[0-9a-f]{24}$/.test(id || "") || !["claim","dismiss","reopen"].includes(action)) return reply({error:"Invalid action"},400);
     const owner = actor.user._id;
-    const base = { _id:id, ...scope(actor), quoteId:null };
+    const base = { _id:id, ...scope(actor), replyLock:{$in:[null,""]}, quoteId:null };
     let filter,set;
     if (action === "claim") { filter = {...base, status:"new",ownerId:null}; set = {status:"claimed", ownerId:owner,ownerName:actor.user.fullName}; }
     else if (action === "dismiss") { filter = {...base,status:{$in:["new","claimed"]}, $or:[{ownerId:null},{ownerId:owner}]}; set = {status:"dismissed"}; }

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Conversation from "./Conversation";
 import RequestQuoteForm from "@/Components/RequestQuoteForm";
 import { MessageSquare, RefreshCw, FileText, Instagram, Facebook } from "lucide-react";
 
@@ -60,7 +61,7 @@ export default function SocialInbox() {
   const mayConvert=row && data.canConvert && own && ["new","claimed","converting"].includes(row.status);
   return <main className="max-w-7xl mx-auto space-y-5 text-slate-900">
     <header className="flex flex-wrap justify-between items-start gap-4">
-      <div><h1 className="text-3xl font-semibold tracking-tight flex gap-3 items-center"><MessageSquare className="text-blue-600"/>Social enquiries</h1><p className="text-slate-500 mt-2">Facebook and Instagram · convert qualified enquiries to quotations.</p></div>
+      <div><h1 className="text-3xl font-semibold tracking-tight flex gap-3 items-center"><MessageSquare className="text-blue-600"/>Social enquiries</h1><p className="text-slate-500 mt-2">Facebook and Instagram · review, reply and convert enquiries to quotations.</p></div>
       <div className="flex gap-2"><button disabled={busy} onClick={()=>load()} className="flex gap-2 items-center border border-slate-300 bg-white rounded-lg px-4 py-2 text-sm"><RefreshCw size={16}/>Refresh inbox</button>
       {data?.canSync && <button disabled={busy} onClick={sync} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm disabled:opacity-50">Sync Facebook comments</button>}</div>
     </header>
@@ -90,7 +91,7 @@ export default function SocialInbox() {
           {row ? <>
             <div className="flex items-center justify-between gap-3"><span className="text-xs uppercase font-medium text-slate-500">{row.platform} · {row.kind} · {branchLabel[row.branch]}</span><span className="text-sm bg-blue-50 text-blue-800 px-3 py-1 rounded-full">{statusLabel[row.status]}</span></div>
             <h2 className="text-2xl font-semibold mt-4">{row.senderName||"Social media customer"}</h2><p className="text-sm text-slate-500 mt-2">Assigned to: {row.ownerName||"Unassigned"}</p>
-            <div className="rounded-xl bg-slate-50 border p-4 whitespace-pre-wrap break-words mt-6">{row.content||"No text supplied."}{row.hasAttachment&&<p className="text-xs text-slate-500 mt-2">Contains attachment — review it in the original social inbox.</p>}</div>
+            <Conversation key={row._id} row={row} refreshInbox={load}/>
             {row.postId && <p className="text-xs text-slate-400 break-all my-3">Post ID: {row.postId}</p>}
             <div className="flex flex-wrap gap-2 mt-6">
               {mayConvert && <button disabled={busy} onClick={()=>{setError("");setConverting(row);}} className="rounded-lg bg-blue-600 text-white px-4 py-2 flex gap-2 items-center"><FileText size={17}/>Create quotation</button>}

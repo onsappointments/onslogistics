@@ -16,7 +16,7 @@ export async function POST(req) {
     let data;
     try { data = allowedQuoteFields(body); } catch(e) { return Response.json({error:e.message},{status:400}); }
     const owner = actor.user._id;
-    const enquiry = await SocialEnquiry.findOneAndUpdate({ _id:id,...scope(actor),status:{$in:["new","claimed","converting","converted"]},$or:[{ownerId:null},{ownerId:owner}] },{$set:{ownerId:owner,ownerName:actor.user.fullName,status:"converting"}},{new:true});
+    const enquiry = await SocialEnquiry.findOneAndUpdate({ _id:id,...scope(actor),replyLock:{$in:[null,""]},status:{$in:["new","claimed","converting","converted"]},$or:[{ownerId:null},{ownerId:owner}] },{$set:{ownerId:owner,ownerName:actor.user.fullName,status:"converting"}},{new:true});
     if (!enquiry) return Response.json({error:"Enquiry unavailable or assigned to another employee"},{status:409});
     // Quote _id is deterministically the enquiry ID. Mongo's built-in unique _id
     // prevents races and makes retries safe even before secondary indexes exist.
