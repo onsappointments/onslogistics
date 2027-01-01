@@ -3,11 +3,14 @@ import bcrypt from "bcryptjs";
 
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
+import { adminManager, mayManage } from "@/lib/social/adminAccess";
 
 export const runtime = "nodejs";
 
 export async function PUT(req, { params }) {
   try {
+    const actor = await adminManager();
+    if (!actor) return NextResponse.json({message:"Unauthorized"},{status:403});
     const { id } = await params;
     const body = await req.json();
     const { fullName, email, password, adminType, permissions, personalEmail } = body;
@@ -20,7 +23,7 @@ export async function PUT(req, { params }) {
       );
     }
 
-    if (permissions.length === 0) {
+    if (!Array.isArray(permissions) || permissions.length === 0) {
       return NextResponse.json(
         { message: "At least one permission must be assigned" },
         { status: 400 }
@@ -52,6 +55,8 @@ export async function PUT(req, { params }) {
         { status: 403 }
       );
     }
+
+    if (!mayManage(actor, admin, adminType, permissions)) return NextResponse.json({message:"Permission denied"},{status:403});
 
     // ❌ Check if email is being changed and already exists
     if (email !== admin.email) {

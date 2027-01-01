@@ -15,6 +15,7 @@ export async function POST(req) {
 
     const session = await getServerSession(authOptions);
     const data = await req.json();
+    if (data.socialEnquiryId || data.socialBranch || data._id) return NextResponse.json({error:"Invalid quote attribution"},{status:400});
     console.log("GSTIN received:", data.gstin); // ← add this
     console.log("Company received:", data.company);
     console.log("INIT: Received data keys:", Object.keys(data));

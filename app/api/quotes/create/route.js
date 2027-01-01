@@ -30,6 +30,8 @@ export async function POST(req) {
     }
 
     const data = await req.json();
+    // Social attribution can only be written by the protected conversion endpoint.
+    if (data.socialEnquiryId || data.socialBranch || data._id) return NextResponse.json({error:"Use the social enquiry conversion workflow"},{status:400});
     console.log("ADMIN CREATE QUOTE: received keys:", Object.keys(data));
 
     // ── REQUIRED FIELDS ──────────────────────────────────────────

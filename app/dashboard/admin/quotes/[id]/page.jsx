@@ -1,4 +1,5 @@
 import connectDB from "@/lib/mongodb";
+import { canViewSocialQuote } from "@/lib/social/quoteAccess";
 import Quote from "@/models/Quote";
 import TechnicalQuote from "@/models/TechnicalQuote";
 import QuoteActions from "./QuoteActions";
@@ -16,6 +17,7 @@ export default async function QuoteDetails({ params }) {
   await connectDB();
 
   const quote = await Quote.findById(id).lean();
+  if (!quote || !(await canViewSocialQuote(quote))) return <div className="p-10">Quote not found</div>;
 
   // ✅ FIX 1: correct field name
   const technicalQuote = await TechnicalQuote.findOne({
@@ -28,7 +30,7 @@ if(technicalQuote) {
 );
 }
 
-console.log("🚀 ~ file: page.jsx:47 ~ QuoteDetails ~ technicalQuote:", technicalQuote)
+
 
   if (!quote) return <div className="p-10">Quote not found</div>;
 
@@ -37,7 +39,7 @@ console.log("🚀 ~ file: page.jsx:47 ~ QuoteDetails ~ technicalQuote:", technic
     technicalQuote.status === "draft" ||
     technicalQuote.status === "client_rejected";
 
-    console.log("quote", quote)
+
 
   return (
     <div className="p-10 max-w-5xl mx-auto">
@@ -95,6 +97,7 @@ console.log("🚀 ~ file: page.jsx:47 ~ QuoteDetails ~ technicalQuote:", technic
              <span className="font-mono text-blue-700">
                {quote.source}
              </span>{" "}
+             {quote.socialEnquiryId && <span className="font-medium text-blue-800 mr-2">Social enquiry · {quote.socialBranch === "DEL" ? "Delhi NCR" : "Ludhiana / Main"} · {quote.howDidYouKnowUs}</span>}
               <span className="font-medium text-gray-800">
                Sales Person : 
              </span>{" "}
@@ -130,7 +133,7 @@ console.log("🚀 ~ file: page.jsx:47 ~ QuoteDetails ~ technicalQuote:", technic
         )}
       </div>
 
-      {console.log("quote details render", quote)}
+
 
       {/* PERSONAL INFO */}
       <Section title="Personal Information">
@@ -330,3 +333,4 @@ function Field({ label, value }) {
     </div>
   );
 }
+

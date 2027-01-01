@@ -7,11 +7,12 @@ import connectDB from "@/lib/mongodb";
 import Quote from "@/models/Quote";
 import TechnicalQuote from "@/models/TechnicalQuote";
 import mongoose from "mongoose";
+import { canViewSocialQuote } from "@/lib/social/quoteAccess";
 
 export async function GET(req, context) {
   try {
     const { params } = context;
-    const { id } = params;
+    const { id } = await params;
 
     console.log("🔍 API /admin/quotes/[id] - Received ID:", id);
 
@@ -35,6 +36,8 @@ export async function GET(req, context) {
     }
 
     console.log("✅ Quote found:", quote._id);
+
+    if (!(await canViewSocialQuote(quote))) return Response.json({error:"Quote not found"},{status:404});
 
     // Find technical quote
     const technicalQuote = await TechnicalQuote.findOne({
@@ -60,6 +63,7 @@ export async function GET(req, context) {
     );
   }
 }
+
 
 
 

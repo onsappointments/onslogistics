@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
+import { adminManager, mayManage } from "@/lib/social/adminAccess";
 
 export const runtime = "nodejs";
 
 export async function POST(req) {
   try {
+    const actor = await adminManager();
+    if (!actor) return NextResponse.json({message:"Unauthorized"},{status:403});
     const body = await req.json();
 
     const fullName = body?.fullName?.trim();
@@ -39,6 +42,7 @@ export async function POST(req) {
       );
     }
 
+    if (!mayManage(actor, null, adminType, permissions)) return NextResponse.json({message:"Permission denied"},{status:403});
     await connectDB();
 
     // ✅ Email already exists
@@ -87,3 +91,4 @@ export async function POST(req) {
     );
   }
 }
+
