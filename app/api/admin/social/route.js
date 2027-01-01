@@ -29,7 +29,7 @@ export async function GET(req) {
       const quote = byId.get(r._id);
       return { ...r, status: quote ? "converted" : r.status, quoteId: quote?._id || r.quoteId,
         quoteNo: quote?.quoteNo, canOpenQuote: !!quote && (actor.isSuper || String(quote.assignedTo) === String(actor.user._id)) };
-    }), count, page, branches: actor.branches, actorId: String(actor.user._id), canConvert: actor.canConvert, canSync: actor.isSuper });
+    }), count, page, branches: actor.branches, actorId: String(actor.user._id), canConvert: actor.canConvert, canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production" });
   } catch { return reply({ error: "CRM unavailable or not enabled" },503); }
 }
 export async function PATCH(req) {

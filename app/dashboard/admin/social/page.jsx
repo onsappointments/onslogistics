@@ -17,6 +17,10 @@ export default function SocialInbox() {
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [converting,setConverting]=useState(null);
+  const [syncOpen,setSyncOpen]=useState(false);
+  const [syncBranch,setSyncBranch]=useState("LDH");
+  const [syncPlatform,setSyncPlatform]=useState("instagram");
+  const [testText,setTestText]=useState("");
   const formRef=useRef(null);
   const load=useCallback(async(signal)=>{
     setLoading(true);
@@ -50,6 +54,20 @@ export default function SocialInbox() {
       await load();
     }catch(e){setError(e.message);}finally{setBusy(false);}
   }
+  async function syncMessages(){
+    setBusy(true);setNotice("");setError("");
+    try{
+      const res=await fetch("/api/admin/social/sync-messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({branch:syncBranch,platform:syncPlatform,testText:data?.dmSyncPreview?testText:undefined})});
+      const r=await res.json();if(!res.ok)throw new Error(r.error||"Message sync failed");
+      const n=r.results.reduce((sum,x)=>sum+x.imported,0);
+      const d=r.results.reduce((sum,x)=>sum+x.duplicates,0);
+      const partial=r.results.some(x=>x.failed||x.truncated);
+      setNotice("Imported "+n+" new messages; "+d+" already imported. "+(partial?"Some results were incomplete. No ambiguous preview match was imported.":r.preview&&!n&&!d?"No unique exact test message found in recent conversations. Check the text and account.":"Recent DM conversations checked."));
+      setSyncOpen(false);setTestText("");
+      await load();
+      setFilters({branch:syncBranch,platform:syncPlatform,status:""});setPage(1);setSelectedId(null);
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  }
   async function createQuote(){
     setError("");setBusy(true);
     try{
@@ -63,10 +81,19 @@ export default function SocialInbox() {
     <header className="flex flex-wrap justify-between items-start gap-4">
       <div><h1 className="text-3xl font-semibold tracking-tight flex gap-3 items-center"><MessageSquare className="text-blue-600"/>Social enquiries</h1><p className="text-slate-500 mt-2">Facebook and Instagram · review, reply and convert enquiries to quotations.</p></div>
       <div className="flex gap-2"><button disabled={busy} onClick={()=>load()} className="flex gap-2 items-center border border-slate-300 bg-white rounded-lg px-4 py-2 text-sm"><RefreshCw size={16}/>Refresh inbox</button>
+      {data?.canSync && <button disabled={busy||!!converting} onClick={()=>{setSyncBranch(filters.branch||"LDH");setSyncPlatform(filters.platform||"instagram");setSyncOpen(v=>!v);}} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm disabled:opacity-50">Sync Messages</button>}
       {data?.canSync && <button disabled={busy} onClick={sync} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm disabled:opacity-50">Sync Facebook comments</button>}</div>
     </header>
     {error && <p role="alert" className="bg-red-50 text-red-800 border border-red-200 p-3 rounded-lg">{error}</p>}
     {notice && <p role="status" className="bg-green-50 text-green-800 border border-green-200 p-3 rounded-lg">{notice}</p>}
+    {syncOpen&&data?.canSync&&!converting&&<section className="bg-white border rounded-xl p-4 space-y-3">
+      <h2 className="font-semibold">Sync private messages</h2>
+      <div className="flex flex-wrap gap-3"><label className="text-sm">Branch <select disabled={busy} value={syncBranch} onChange={e=>setSyncBranch(e.target.value)} className="ml-2 border rounded-md p-2">{data.branches.map(b=><option key={b} value={b}>{branchLabel[b]}</option>)}</select></label>
+      <label className="text-sm">Channel <select disabled={busy} value={syncPlatform} onChange={e=>setSyncPlatform(e.target.value)} className="ml-2 border rounded-md p-2"><option value="instagram">Instagram</option><option value="facebook">Facebook Messenger</option></select></label></div>
+      {data.dmSyncPreview?<label className="block text-sm">Exact text of your own test DM (sent in the last 24 hours)
+      <input type="text" maxLength={1000} value={testText} disabled={busy} onChange={e=>setTestText(e.target.value)} className="block w-full mt-1 border rounded-md p-2" placeholder="Enter the message exactly as sent"/></label>:<p className="text-sm text-slate-600">Imports recent incoming messages from the selected account, not outgoing messages.</p>}
+      <div className="flex gap-2"><button disabled={busy||(data.dmSyncPreview&&!testText.trim())} onClick={syncMessages} className="bg-blue-600 text-white px-4 py-2 rounded-lg disabled:opacity-50">{busy?"Syncing…":"Import messages"}</button><button disabled={busy} onClick={()=>{setSyncOpen(false);setTestText("");}} className="border px-4 py-2 rounded-lg">Cancel</button></div>
+    </section>}
     {converting ? <section className="space-y-4">
       <div className="bg-white border rounded-xl p-5"><button type="button" onClick={()=>setConverting(null)} disabled={busy} className="text-blue-700 text-sm">← Back to inbox</button><h2 className="text-xl font-semibold mt-3">Create system quotation</h2><p className="text-sm text-slate-600 mt-2">Complete the required customer and shipment fields. No customer message is sent automatically.</p><p className="whitespace-pre-wrap break-words text-sm bg-slate-50 rounded-lg p-3 mt-3">{converting.content || "Attachment-only enquiry; obtain details separately."}</p></div>
       <RequestQuoteForm key={converting._id} ref={formRef} adminMode socialEnquiryId={converting._id}/>
