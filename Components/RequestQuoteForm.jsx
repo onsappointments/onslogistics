@@ -4,7 +4,7 @@ import CompanySelector from "@/Components/common/CompanySelector";
 import CompanyHistoryPanel from "@/Components/common/CompanyHistoryPanel";
 
 const RequestQuoteForm = forwardRef(
-  ({ adminMode = false, setParentLoading }, ref) => {
+  ({ adminMode = false, setParentLoading, socialEnquiryId = null }, ref) => {
     const [loading, setLoading] = useState(false);
 
     const initialForm = {
@@ -269,16 +269,17 @@ useEffect(() => {
 
       setLoading(true);
       setParentLoading?.(true);
-      console.log("FORM AT SUBMIT:", form);
+      if (!socialEnquiryId) console.log("FORM AT SUBMIT:", form);
 
       try {
-        const endpoint = adminMode ? "/api/quotes/create" : "/api/quotes/init";
+        const endpoint = adminMode ? (socialEnquiryId ? "/api/admin/social/convert" : "/api/quotes/create") : "/api/quotes/init";
 
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...form,
+            ...(adminMode && socialEnquiryId ? { socialEnquiryId } : {}),
             fromICD: form.fromICD,
             toICD: form.toICD,
           }),
@@ -1408,3 +1409,4 @@ const handleCreateCompany = async () => {
 
 RequestQuoteForm.displayName = "RequestQuoteForm";
 export default RequestQuoteForm;
+

@@ -1,5 +1,6 @@
 import connectDB from "@/lib/mongodb";
 import Quote from "@/models/Quote";
+import { canViewSocialQuote } from "@/lib/social/quoteAccess";
 import { updateQuote } from "../actions"; // reuse server action
 import { redirect } from "next/navigation";
 
@@ -8,7 +9,7 @@ export default async function EditQuotePage({ params }) {
   const { id } = await params;
 
   const quote = await Quote.findById(id).lean();
-  if (!quote) return <div className="p-10">Quote not found.</div>;
+  if (!quote || !(await canViewSocialQuote(quote))) return <div className="p-10">Quote not found.</div>;
 
   return (
     <div className="p-10 max-w-4xl mx-auto">
@@ -196,3 +197,4 @@ function Input({ label, name, defaultValue }) {
     </div>
   );
 }
+

@@ -12,6 +12,7 @@ const ADMIN_MENU = [
   { name: "Search Clients", href: "/dashboard/admin", permission: "client:view" },
   { name: "Report", href: "/dashboard/admin/report", permission: "report:view" },
   { name: "View Resource Questions", href: "/dashboard/admin/resources/questions", permission: "questions:view" },
+  { name: "Social Enquiries", href: "/dashboard/admin/social", permission: "social:ldh", social: true },
   {name : "Create Quote", href: "/dashboard/admin/quotes/request", permission: "quote:request"},
   { name: "View Requested Quotes", href: "/dashboard/admin/quotes", permission: "quote:view" },
   { name: "View Internal Quotes", href: "/dashboard/admin/internal-quotes", permission: "quote:view_internal" },
@@ -52,7 +53,9 @@ export default function AdminSidebar() {
   // ✅ super admin sees everything; others only what they have permission for
   const visibleMenu = isSuperAdmin
     ? ADMIN_MENU
-    : ADMIN_MENU.filter((item) => permissions.includes(item.permission));
+    : ADMIN_MENU.filter((item) => item.social
+      ? ["sales", "manager"].includes(adminType) && (permissions.includes("social:ldh") || permissions.includes("social:del"))
+      : permissions.includes(item.permission));
 
   // ✅ FIX: active check for nested routes
   const isActive = (href) => {
@@ -148,3 +151,4 @@ export default function AdminSidebar() {
     </aside>
   );
 }
+

@@ -1,6 +1,8 @@
 
 import connectDB from "@/lib/mongodb";
 import Quote from "@/models/Quote";
+import User from "@/models/User";
+import { branchesFor } from "@/lib/social/core.mjs";
 import TechnicalQuote from "@/models/TechnicalQuote";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
@@ -19,6 +21,8 @@ export async function GET(req) {
     }
 
     const userId = session.user.id;
+    const actor = await User.findById(userId).select("role adminType permissions").lean();
+    if (actor?.role !== "admin") return Response.json({error:"Unauthorized"},{status:403});
 
     const { searchParams } = new URL(req.url);
 
@@ -85,7 +89,7 @@ export async function GET(req) {
 
     // Super admins can see all quotes belonging to this source.
     const isSuperAdmin =
-      session.user.adminType === "super_admin";
+      actor.adminType === "super_admin";
 
     if (!isSuperAdmin) {
       if (source === "CLIENT") {
@@ -111,6 +115,7 @@ export async function GET(req) {
       };
     }
 
+    if (!isSuperAdmin) query.$and = [{ $or: [{socialEnquiryId:{$exists:false}}, {socialBranch:{$in:branchesFor(actor)}}] }];
     const quotes = await Quote.find(query)
       .select("_id firstName lastName company email createdAt status")
       .sort({ createdAt: -1 })
@@ -126,3 +131,4 @@ export async function GET(req) {
     );
   }
 }
+
