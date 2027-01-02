@@ -10,7 +10,7 @@ export default function PaLink(){
   setReady(false);
   if(!id||session.user.role!=="admin")return;
   const c=new AbortController();
-  fetch("/api/admin/ai",{cache:"no-store",signal:c.signal}).then(r=>{if(r.ok&&!c.signal.aborted)setReady(true);}).catch(()=>{});
+  fetch("/api/admin/ai/live?capability=true",{cache:"no-store",signal:c.signal}).then(async r=>r.ok?r:fetch("/api/admin/ai",{cache:"no-store",signal:c.signal})).then(r=>{if(r.ok&&!c.signal.aborted)setReady(true);}).catch(()=>{});
   return()=>c.abort();
  },[id,session?.user?.role]);
  if(!ready)return null;

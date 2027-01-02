@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useSession} from "next-auth/react";
+import LiveWorkspace from "./LiveWorkspace";
 import {Sparkles,ClipboardCheck,Clock,Mail,MessageSquare,FileCheck,RefreshCw,ShieldCheck} from "lucide-react";
 
 const endpoint="/api/admin/ai";
@@ -13,7 +14,13 @@ export default function PaPage(){
  const {data:session,status}=useSession();
  if(status==="loading")return <p className="p-6">Loading assistant…</p>;
  if(session?.user?.role!=="admin")return <p className="p-6">Administrator access required.</p>;
- return <Workspace key={session.user.id}/>;
+ return <ModeWorkspace key={session.user.id}/>;
+}
+function ModeWorkspace(){
+ const [mode,setMode]=useState(null);
+ useEffect(()=>{const c=new AbortController();fetch("/api/admin/ai/live?capability=true",{cache:"no-store",signal:c.signal}).then(r=>{if(!c.signal.aborted)setMode(r.ok?"live":"preview");}).catch(()=>{if(!c.signal.aborted)setMode("preview");});return()=>c.abort();},[]);
+ if(!mode)return <p className="p-6">Loading assistant…</p>;
+ return mode==="live"?<LiveWorkspace/>:<Workspace/>;
 }
 function Workspace(){
  const [data,setData]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);

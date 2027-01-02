@@ -22,7 +22,7 @@ test("preview gates deny production, live mail, background, auto updates and bil
 test("key alone never enables provider; only explicit confirmation, safe models and caps do",()=>{
  assert.equal(gatewayConfig({...env,GEMINI_API_KEY:"fake"}).mode,"mock");
  assert.equal(gatewayConfig(live).mode,"gemini");
- assert.equal(gatewayConfig(live).rpd,80);
+ assert.equal(gatewayConfig(live).rpd,40);
  assert.equal(gatewayConfig({...live,AI_GEMINI_MODEL_FAST:"https://evil.test"}).mode,"mock");
  assert.equal(gatewayConfig({...live,AI_GEMINI_RPD:"0"}).mode,"mock");
 });
