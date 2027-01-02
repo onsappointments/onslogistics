@@ -31,7 +31,7 @@ export async function POST(req) {
       try {
         quote = await Quote.create({...data,_id:quoteId,quoteNo,source:"INTERNAL",status:"pending",
           createdBy:owner,assignedTo:owner,assignedToName:actor.user.fullName,
-          socialEnquiryId:id,socialBranch:enquiry.branch,howDidYouKnowUs:enquiry.platform === "facebook" ? "Facebook" : "Instagram"});
+          socialEnquiryId:id,socialBranch:enquiry.branch,howDidYouKnowUs:enquiry.platform === "outlook" ? "Email" : enquiry.platform === "facebook" ? "Facebook" : "Instagram"});
       } catch(e) {
         if(e?.code !== 11000) throw e;
         quote = await Quote.findById(quoteId);

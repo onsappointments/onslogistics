@@ -2,14 +2,17 @@ import SocialEnquiry from "@/models/SocialEnquiry";
 import SocialReplyLock from "@/models/SocialReplyLock";
 import SocialReply from "@/models/SocialReply";
 import {socialActor,scope,sameOrigin} from "@/lib/social/access";
+import {digest,emailThread,mailReplyOptions,prepareMailReply,graphToken,sendMail} from "@/lib/social/outlook.mjs";
 import {threadScope,threadKey,replyOptions,prepareReply,sendPrepared} from "@/lib/social/replies.mjs";
 export const dynamic="force-dynamic";
 const respond=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const validId=id=>typeof id==="string" && /^[a-f0-9]{24}$/.test(id);
+const optionsFor=(row,latest,actor)=>row.platform==="outlook"?mailReplyOptions(row,latest,actor):replyOptions(row,latest,actor);
+const threadIdFor=(row,q)=>row.platform==="outlook"?digest(q):threadKey(row);
 const replyScope=q=>q.kind==="comment"?(({externalId,...rest})=>({...rest,threadExternalId:externalId}))(q):q;
 async function getContext(actor,id){
   const row=await SocialEnquiry.findOne({_id:id,...scope(actor)}).lean();
-  const q=threadScope(row);
+  const q=row?.platform==="outlook"?emailThread(row):threadScope(row);
   if(!q)return null;
   const latest=await SocialEnquiry.findOne(q).sort({occurredAt:-1,_id:-1}).lean();
   return {row,q,latest};
@@ -24,15 +27,15 @@ export async function GET(req){
     if(!context)return respond({error:"Enquiry unavailable"},404);
     const {row,q,latest}=context;
     const [incoming,outgoing]=await Promise.all([
-      SocialEnquiry.find(q).sort({occurredAt:-1,_id:-1}).limit(101).select("content occurredAt hasAttachment senderName status ownerName").lean(),
+      SocialEnquiry.find(q).sort({occurredAt:-1,_id:-1}).limit(101).select("content occurredAt hasAttachment senderName status ownerName subject senderId bodyTruncated").lean(),
       SocialReply.find(replyScope(q)).sort({createdAt:-1,_id:-1}).limit(101).select("content createdAt ownerName state mode mock").lean()
     ]);
     const messages=[
-      ...incoming.slice(0,100).map(x=>({id:x._id,direction:"in",content:x.content,at:x.occurredAt,name:x.senderName,attachment:x.hasAttachment})),
+      ...incoming.slice(0,100).map(x=>({id:x._id,direction:"in",content:x.content,at:x.occurredAt,name:x.senderName,attachment:x.hasAttachment,subject:x.subject,sender:x.senderId,bodyTruncated:x.bodyTruncated})),
       ...outgoing.slice(0,100).map(x=>({id:x._id,direction:"out",content:x.content,at:x.createdAt,name:x.ownerName,state:x.state,mode:x.mode,mock:x.mock}))
     ].sort((a,b)=>new Date(a.at)-new Date(b.at));
-    const options=replyOptions(row,latest,actor);
-    if(await SocialReplyLock.exists({_id:threadKey(row)}) || outgoing.some(x=>["pending","unknown"].includes(x.state))) {options.modes=[];options.reason="Previous send is unconfirmed. Check the original social inbox before any further replies; contact an administrator.";}
+    const options=optionsFor(row,latest,actor);
+    if(await SocialReplyLock.exists({_id:threadIdFor(row,q)}) || outgoing.some(x=>["pending","unknown"].includes(x.state))) {options.modes=[];options.reason="Previous send is unconfirmed. Check the original social inbox before any further replies; contact an administrator.";}
     return respond({messages,...options,truncated:incoming.length>100||outgoing.length>100});
   }catch{return respond({error:"Conversation unavailable"},503);}
 }
@@ -46,14 +49,16 @@ export async function POST(req){
     const context=await getContext(actor,body.id);
     if(!context)return respond({error:"Enquiry unavailable"},404);
     const {row,q,latest}=context;
-    const options=replyOptions(row,latest,actor);
+    const options=optionsFor(row,latest,actor);
     if(!options.modes.includes(body.mode))return respond({error:options.reason||"Reply type unavailable"},403);
     let prepared;
-    try{prepared=prepareReply(row,body.mode,body.message);}catch(e){return respond({error:e.message},400);}
+    try{prepared=row.platform==="outlook"?prepareMailReply(row,body.message):prepareReply(row,body.mode,body.message);}catch(e){return respond({error:e.message},400);}
     const existing=await SocialReply.findById(prepared.key).lean();
     if(existing)return respond({state:existing.state,duplicate:true},existing.state==="sent"?200:409);
     // Serialize dispatch on the latest enquiry; no timeout-based unlock (uncertain sends need review).
-    const threadId=threadKey(row);
+    let mailToken;
+    if(row.platform==="outlook"&&!options.mock){try{mailToken=await graphToken();}catch{return respond({error:"Outlook authentication unavailable. Check Microsoft Graph credentials."},503);}}
+    const threadId=threadIdFor(row,q);
     try{await SocialReplyLock.create({_id:threadId,replyKey:prepared.key});}
     catch(e){if(e?.code===11000)return respond({error:"Another send is in progress or an earlier send is unconfirmed."},409);throw e;}
     const releaseThread=()=>SocialReplyLock.deleteOne({_id:threadId,replyKey:prepared.key});
@@ -64,15 +69,15 @@ export async function POST(req){
     const unlock=async()=>{await SocialEnquiry.updateOne({_id:row._id,replyLock:prepared.key},{$unset:{replyLock:1}});await releaseThread();};
     // Recheck latest message/window and previous uncertain outcomes after acquiring lock.
     const current=await getContext(actor,row._id);
-    if(!current || !replyOptions(current.row,current.latest,actor).modes.includes(body.mode) ||
+    if(!current || !optionsFor(current.row,current.latest,actor).modes.includes(body.mode) ||
       await SocialReply.exists({...replyScope(q),state:{$in:["pending","unknown"]}})){
       await unlock();return respond({error:"Reply no longer available or earlier send unconfirmed."},409);
     }
     try{
       await SocialReply.create({_id:prepared.key,...replyScope(q),enquiryId:row._id,
-        ownerId:actor.user._id,ownerName:actor.user.fullName,content:prepared.content,mode:body.mode,state:"pending",mock:options.mock===true});
+        ownerId:actor.user._id,ownerName:actor.user.fullName,content:prepared.content,mode:body.mode,recipient:prepared.recipient,state:"pending",mock:options.mock===true});
     }catch(e){await unlock();if(e?.code===11000)return respond({error:"Duplicate reply; refresh conversation."},409);throw e;}
-    const result=options.mock?{state:"sent",externalId:"mock-"+prepared.key}:await sendPrepared(prepared,process.env.UPLOAD_POST_API_KEY);
+    const result=options.mock?{state:"sent",externalId:"mock-"+prepared.key}:row.platform==="outlook"?await sendMail(prepared,mailToken):await sendPrepared(prepared,process.env.UPLOAD_POST_API_KEY);
     await SocialReply.updateOne({_id:prepared.key,state:"pending"},{$set:{state:result.state,providerId:result.externalId,providerStatus:result.providerStatus}});
     if(result.state!=="unknown")await unlock();
     return respond({state:result.state},result.state==="sent"?200:result.state==="rejected"?422:502);

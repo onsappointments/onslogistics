@@ -1,4 +1,5 @@
 import SocialEnquiry from "@/models/SocialEnquiry";
+import {allowedMailboxes,outlookOutbound,outlookMock} from "@/lib/social/outlook.mjs";
 import Quote from "@/models/Quote";
 import { socialActor, scope, sameOrigin } from "@/lib/social/access";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export async function GET(req) {
     if (branch && !actor.branches.includes(branch)) return reply({error:"Branch access denied"},403);
     if (branch) q.branch = branch;
     const platform = p.get("platform");
-    if (["instagram","facebook"].includes(platform)) q.platform = platform;
+    if (["instagram","facebook","outlook"].includes(platform)) q.platform = platform;
     const status = p.get("status");
     if (["new","claimed","converting","converted","dismissed"].includes(status)) q.status = status;
     const page = Math.max(1, Math.min(1000, Number.parseInt(p.get("page") || "1",10) || 1));
@@ -29,7 +30,7 @@ export async function GET(req) {
       const quote = byId.get(r._id);
       return { ...r, status: quote ? "converted" : r.status, quoteId: quote?._id || r.quoteId,
         quoteNo: quote?.quoteNo, canOpenQuote: !!quote && (actor.isSuper || String(quote.assignedTo) === String(actor.user._id)) };
-    }), count, page, branches: actor.branches, actorId: String(actor.user._id), canConvert: actor.canConvert, canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production" });
+    }), count, page, branches: actor.branches, actorId: String(actor.user._id), canConvert: actor.canConvert, canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production", outlookMailboxes:allowedMailboxes(actor).map(m=>({branch:m.branch,address:m.address})), outlookCanSend:outlookOutbound()||outlookMock(), outlookMock:outlookMock() });
   } catch { return reply({ error: "CRM unavailable or not enabled" },503); }
 }
 export async function PATCH(req) {
