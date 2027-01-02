@@ -1,4 +1,5 @@
 "use client";
+import PaReply from "../ai/PaReply";
 import MailReader,{PlainMail} from "./MailReader";
 import {FilePicker,IncomingAttachments,SentAttachments,encodeFiles} from "./MailAttachments";
 import {useEffect,useRef,useState,useCallback} from "react";
@@ -59,6 +60,7 @@ export default function Conversation({row,refreshInbox}){
       {mode?<div className="space-y-2">
         {thread.mock&&<p className="bg-amber-50 text-amber-900 text-sm p-3 rounded">Preview simulation only — no customer message will be sent.</p>}
         <label className="block text-sm font-medium" htmlFor="social-reply">{mail?"Email reply to "+thread.recipient:mode==="public"?"Public comment reply (visible to everyone)":"Private message"}</label>
+        {mail&&thread.mock&&row.externalId==="demo-inbound-1"&&<PaReply key={row._id} id={row._id} message={message} disabled={busy} onInsert={v=>{if(!message.trim()){setMessage(v);setConfirm(false);}}}/>}
         <textarea id="social-reply" rows={4} maxLength={max} value={message} disabled={busy} onChange={e=>{setMessage(e.target.value);setConfirm(false);}} className="w-full rounded-lg border p-3 text-sm" placeholder="Type a reply…"/>
         <div className="text-xs text-slate-500 text-right">{message.length}/{max}</div>
         {mail&&(row.senderId===thread.recipient?<FilePicker files={files} disabled={busy} onChange={v=>{setFiles(v);setConfirm(false);}}/>:<p className="text-xs text-slate-500">Sender differs from reply-to: use Outlook directly for replies with attachments.</p>)}

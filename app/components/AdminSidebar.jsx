@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import NotificationBell from "./NotificationBell";
+import PaLink from "../dashboard/admin/ai/PaLink";
 import { useEffect, useMemo, useState } from "react";
 
 /* ---------------- MENU CONFIG ---------------- */
@@ -102,6 +103,7 @@ export default function AdminSidebar() {
 
       {/* MENU */}
       <nav className="flex flex-col gap-1">
+        <PaLink />
         {visibleMenu.map((item) => {
           const active = isActive(item.href);
           const isKycItem = item.permission === "kyc:view";
