@@ -1,8 +1,10 @@
 "use client";
+import MailReader,{PlainMail} from "./MailReader";
 import {FilePicker,IncomingAttachments,SentAttachments,encodeFiles} from "./MailAttachments";
 import {useEffect,useRef,useState,useCallback} from "react";
 export default function Conversation({row,refreshInbox}){
   const [thread,setThread]=useState(null);
+  const [expandedMessages,setExpandedMessages]=useState({});
   const [message,setMessage]=useState("");
   const [files,setFiles]=useState([]);
   const [error,setError]=useState("");
@@ -44,11 +46,13 @@ export default function Conversation({row,refreshInbox}){
     {error&&<p role="alert" className="text-sm text-red-800 bg-red-50 p-3 rounded">{error}</p>}
     {!thread?<p className="text-sm text-slate-500">Conversation not loaded.</p>:<>
       {thread.truncated&&<p className="text-xs text-amber-800">Showing the latest 100 received and 100 outgoing entries.</p>}
-      <div className="max-h-96 overflow-y-auto space-y-3 rounded-xl border p-3 bg-slate-50">
-        {thread.messages.map(m=><div key={m.direction+m.id} className={"max-w-[90%] rounded-lg border p-3 "+(m.direction==="out"?"ml-auto bg-blue-50 border-blue-200":"bg-white")}>
+      <div className={(mail?"space-y-3":"max-h-96 overflow-y-auto space-y-3")+" rounded-xl border p-2 bg-slate-50"}>
+        {thread.messages.map(m=><div key={m.direction+m.id} className={(mail?"w-full":"max-w-[90%]")+" rounded-lg border p-3 "+(m.direction==="out"?"ml-auto bg-blue-50 border-blue-200":"bg-white")}>
           <p className="text-xs text-slate-600">{m.direction==="out"?(m.name||"ONS team"):(m.name||"Customer")} · {new Date(m.at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</p>
-          {m.subject&&<p className="text-sm font-medium break-words">{m.subject}</p>}{mail&&m.sender&&m.direction==="in"&&<p className="text-xs break-all text-slate-500">{m.sender}</p>}<p className="whitespace-pre-wrap break-words text-sm mt-1">{m.content||"Attachment received"}</p>
-          {m.bodyTruncated&&<p className="text-xs text-slate-500">Body preview or truncated text. Read the full email in Outlook.</p>}{mail&&m.direction==="in"?<IncomingAttachments id={m.id} hasAttachment={m.attachment}/>:m.attachment&&<p className="text-xs text-slate-500">See original inbox for attachment.</p>}{m.direction==="out"&&<SentAttachments files={m.attachments}/>}
+          {m.subject&&<p className="text-sm font-medium break-words">{m.subject}</p>}{mail&&m.sender&&m.direction==="in"&&<p className="text-xs break-all text-slate-500">{m.sender}</p>}{mail&&m.direction==="in"?<>
+          {(() => {const isOpen=expandedMessages[m.id]??m.id===row._id;return <><button type="button" aria-expanded={isOpen} className="text-xs text-blue-700 mt-1 font-medium" onClick={()=>setExpandedMessages(v=>({...v,[m.id]:!isOpen}))}>{isOpen?"Collapse email":"Read formatted email"}</button>{isOpen?<MailReader key={m.id} id={m.id} content={m.content} truncated={m.bodyTruncated}/>:<p className="text-sm text-slate-600 truncate mt-1">{m.content||"Attachment received"}</p>}</>;})()}
+          </>:mail?<PlainMail content={m.content}/>:<p className="whitespace-pre-wrap break-words text-sm mt-1">{m.content||"Attachment received"}</p>}
+          {!mail&&m.bodyTruncated&&<p className="text-xs text-slate-500">Body preview or truncated text.</p>}{mail&&m.direction==="in"?<IncomingAttachments id={m.id} hasAttachment={m.attachment}/>:m.attachment&&<p className="text-xs text-slate-500">See original inbox for attachment.</p>}{m.direction==="out"&&<SentAttachments files={m.attachments}/>}
           {m.direction==="out"&&<p className="mt-1 text-xs font-medium text-slate-600">{m.mock?"Simulated · ":""}{m.mode==="email"?"Email reply":m.mode==="public"?"Public reply":"Private message"} · {m.state==="sent"?"Accepted by provider":m.state==="rejected"?"Rejected":"Unconfirmed — verify before retrying"}</p>}
         </div>)}
       </div>
@@ -65,4 +69,5 @@ export default function Conversation({row,refreshInbox}){
     </>}
   </section>
 }
+
 

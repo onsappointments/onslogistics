@@ -4,6 +4,7 @@ import Link from "next/link";
 import {Mail,PanelRightClose,RefreshCw,ChevronUp,ChevronDown,GripVertical} from "lucide-react";
 import {useSession} from "next-auth/react";
 import {FilePicker,SentAttachments,encodeFiles} from "./MailAttachments";
+import {PlainMail} from "./MailReader";
 import Conversation from "./Conversation";
 import MailboxAccess from "./MailboxAccess";
 const endpoint="/api/admin/social/outlook",button="border rounded-lg px-3 py-2 text-sm disabled:opacity-50",primary=button+" bg-blue-600 text-white";
@@ -58,10 +59,11 @@ export default function OutlookPanel(){
       <div className="space-y-1">{rows?.rows?.filter(r=>r.accountId===address).map(r=><button key={r._id} onClick={()=>setId(r._id)} className="block w-full text-left border rounded p-3 hover:bg-blue-50"><div className="flex justify-between gap-2 text-xs"><span className="truncate">{r.senderName}</span><span className="text-blue-700">{r.status}</span></div><p className="font-medium text-sm truncate">{r.subject}</p><p className="text-xs text-slate-500 truncate">{r.content}</p><p className="text-xs text-slate-400">{new Date(r.occurredAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</p></button>)}{rows&&!rows.rows.length&&<p className="text-sm text-slate-500">No imported emails.</p>}</div><div className="flex justify-between text-xs"><button disabled={page===1} onClick={()=>{setRows(null);setPage(p=>p-1);}} className="disabled:opacity-40">Previous</button><span>Page {page}</span><button disabled={!rows||rows.count<=page*30} onClick={()=>{setRows(null);setPage(p=>p+1);}} className="disabled:opacity-40">Next</button></div>
      </>}</>}
     {tab==="compose"&&<form className="space-y-3" onSubmit={e=>{e.preventDefault();act("compose");}}>{!send&&<p className="text-sm text-slate-500">Sending is disabled or not assigned.</p>}<label className="block text-sm">To<input required type="email" maxLength={254} value={recipient} disabled={busy||!send} onChange={e=>{setRecipient(e.target.value);setConfirm(false);}} className="w-full border rounded p-2"/></label><label className="block text-sm">Subject<input required maxLength={300} value={subject} disabled={busy||!send} onChange={e=>{setSubject(e.target.value);setConfirm(false);}} className="w-full border rounded p-2"/></label><label className="block text-sm">Message<textarea required rows={8} maxLength={10000} value={message} disabled={busy||!send} onChange={e=>{setMessage(e.target.value);setConfirm(false);}} className="w-full border rounded p-2"/></label><FilePicker files={files} disabled={busy||!send} onChange={v=>{setFiles(v);setConfirm(false);}}/><label className="flex gap-2 text-sm"><input type="checkbox" checked={confirm} disabled={busy||!send} onChange={e=>setConfirm(e.target.checked)}/> Confirm sending from {address}</label><button type="submit" className={primary} disabled={busy||!send||!confirm}>{config.mock?"Simulate email":"Send email"}</button></form>}
-    {tab==="sent"&&<><p className="text-xs text-slate-500">Recent emails composed through ERP; replies are in their conversations.</p>{config.sent.filter(m=>m.accountId===address).map(m=><details key={m._id} className="border rounded p-2"><summary className="font-medium text-sm break-words">{m.subject} · {m.mock?"Simulated":m.state}</summary><p className="text-xs break-all">To: {m.recipient}</p><p className="text-sm whitespace-pre-wrap break-words">{m.content}</p><SentAttachments files={m.attachments}/></details>)}</>}
+    {tab==="sent"&&<><p className="text-xs text-slate-500">Recent emails composed through ERP; replies are in their conversations.</p>{config.sent.filter(m=>m.accountId===address).map(m=><details key={m._id} className="border rounded p-2"><summary className="font-medium text-sm break-words">{m.subject} · {m.mock?"Simulated":m.state}</summary><p className="text-xs break-all">To: {m.recipient}</p><PlainMail content={m.content}/><SentAttachments files={m.attachments}/></details>)}</>}
     {tab==="access"&&<MailboxAccess/>}
    </>}
   </div>}
  </aside>;
 }
+
 
