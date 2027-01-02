@@ -1,3 +1,4 @@
+import { canCreateQuote } from "@/lib/quotePermissions.mjs";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Quote from "@/models/Quote";
@@ -17,10 +18,8 @@ export async function POST(req) {
     const session = await getServerSession(authOptions);
 
     // 🔐 Admin check
-    const isAuthorizedAdmin =
-      session?.user?.adminType === "super_admin" ||
-      (session?.user?.role === "admin" &&
-        session?.user?.permissions?.includes("quote:request"));
+    const actor = session?.user?.id ? await User.findById(session.user.id).select("role adminType permissions").lean() : null;
+    const isAuthorizedAdmin = canCreateQuote(actor);
 
     if (!isAuthorizedAdmin) {
       return NextResponse.json(
@@ -163,3 +162,4 @@ if (submittedGstin) {
     );
   }
 }
+

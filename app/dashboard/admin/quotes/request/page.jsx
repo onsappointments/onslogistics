@@ -1,9 +1,12 @@
 "use client";
+import { useSession } from "next-auth/react";
+import { canCreateQuote } from "@/lib/quotePermissions.mjs";
 import ShowStatus from "@/Components/ShowStatus";
 import { useRef, useState } from "react";
 import RequestQuoteForm from "@/Components/RequestQuoteForm";
 
 export default function AdminRequestQuotePage() {
+  const {data:session,status:sessionStatus}=useSession();
   const [status, setStatus] = useState({ title: "", message: "" });
   const [statusType, setStatusType] = useState("");
   const [showStatusModal, setShowStatusModal] = useState(false);
@@ -103,6 +106,8 @@ export default function AdminRequestQuotePage() {
     }
   };
 
+  if(sessionStatus==="loading")return <p>Loading…</p>;
+  if(!canCreateQuote(session?.user))return <p role="alert">Quotation creation is restricted to authorized Sales, Managers and Super Admins.</p>;
   return (
     <main className="bg-[#F5F5F7] min-h-screen py-16 px-6">
       <div className="max-w-5xl mx-auto">

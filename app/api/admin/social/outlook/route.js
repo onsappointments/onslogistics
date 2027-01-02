@@ -1,3 +1,4 @@
+import {metadata} from "@/lib/social/outlook-attachments.mjs";
 import {socialActor,sameOrigin} from "@/lib/social/access";
 import {allowedMailboxes,outlookMock,outlookOutbound,normalizeMail,graphToken,readInbox,prepareCompose,sendMail} from "@/lib/social/outlook.mjs";
 import {storeEnquiry} from "@/lib/social/store";
@@ -8,7 +9,7 @@ export async function GET(){
  try{
   const actor=await socialActor();const boxes=allowedMailboxes(actor);
   if(!boxes.length)return respond({error:"Outlook access denied"},403);
-  const sent=await SocialReply.find({platform:"outlook",mode:"email-compose",$or:boxes.map(m=>({branch:m.branch,accountId:m.address}))}).sort({createdAt:-1}).limit(30).select("accountId branch recipient subject content ownerName state mock createdAt").lean();
+  const sent=await SocialReply.find({platform:"outlook",mode:"email-compose",$or:boxes.map(m=>({branch:m.branch,accountId:m.address}))}).sort({createdAt:-1}).limit(30).select("accountId branch recipient subject content ownerName state mock createdAt attachments").lean();
   return respond({sent,mailboxes:boxes.map(m=>({address:m.address,branch:m.branch,read:m.read,send:m.send,manage:m.manage})),canSync:true,canSend:outlookOutbound()||outlookMock(),mock:outlookMock(),canConvert:actor.canConvert,isSuper:actor.isSuper});
  }catch{return respond({error:"Outlook unavailable"},503);}
 }
@@ -31,12 +32,13 @@ export async function POST(req){
   if(body.action!=="compose"||body.confirm!==true)return respond({error:"Explicit confirmation required"},400);
   if(!mailbox.send)return respond({error:"Send permission required"},403);
   if(!mock&&!outlookOutbound())return respond({error:"Outlook sending disabled"},503);
-  let prepared;try{prepared=prepareCompose(mailbox,body.recipient,body.subject,body.message);}catch(e){return respond({error:e.message},400);}
+  let prepared;try{prepared=prepareCompose(mailbox,body.recipient,body.subject,body.message,body.attachments);}catch(e){return respond({error:e.message},400);}
   let token;if(!mock)token=await graphToken();
-  try{await SocialReply.create({_id:prepared.key,platform:"outlook",branch:mailbox.branch,profile:mailbox.profile,accountId:mailbox.address,kind:"message",enquiryId:"compose",ownerId:actor.user._id,ownerName:actor.user.fullName,mode:"email-compose",recipient:prepared.recipient,subject:prepared.subject,content:prepared.content,state:"pending",mock});}
+  try{await SocialReply.create({_id:prepared.key,platform:"outlook",branch:mailbox.branch,profile:mailbox.profile,accountId:mailbox.address,kind:"message",enquiryId:"compose",ownerId:actor.user._id,ownerName:actor.user.fullName,mode:"email-compose",recipient:prepared.recipient,subject:prepared.subject,content:prepared.content,attachments:metadata(prepared.attachments),state:"pending",mock});}
   catch(e){if(e?.code===11000)return respond({error:"Identical email already recorded. Check sent history before retrying."},409);throw e;}
   const result=mock?{state:"sent"}:await sendMail(prepared,token);
   await SocialReply.updateOne({_id:prepared.key,state:"pending"},{$set:{state:result.state,providerStatus:result.providerStatus}});
   return respond({state:result.state,mock},result.state==="sent"?200:result.state==="rejected"?422:502);
  }catch{return respond({error:"Outlook operation unavailable or unconfirmed. Check Outlook before retrying."},503);}
 }
+

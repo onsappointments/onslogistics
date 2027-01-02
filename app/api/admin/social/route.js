@@ -1,3 +1,4 @@
+import { canCreateQuote } from "@/lib/quotePermissions.mjs";
 import SocialEnquiry from "@/models/SocialEnquiry";
 import {allowedMailboxes} from "@/lib/social/outlook.mjs";
 import Quote from "@/models/Quote";
@@ -36,7 +37,7 @@ export async function GET(req) {
       const quote = byId.get(r._id);
       return { ...r, status: quote ? "converted" : r.status, quoteId: quote?._id || r.quoteId,
         quoteNo: quote?.quoteNo, canOpenQuote: !!quote && (actor.isSuper || String(quote.assignedTo) === String(actor.user._id)) };
-    }), count, page, branches: platform==="outlook"?actor.branches:actor.socialBranches, actorId: String(actor.user._id), canConvert: platform==="outlook"?actor.canConvert:(actor.socialBranches.length>0&&(actor.isSuper||actor.user.permissions?.includes("quote:request"))), canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production" });
+    }), count, page, branches: platform==="outlook"?actor.branches:actor.socialBranches, actorId: String(actor.user._id), canConvert: platform==="outlook"?actor.canConvert:(actor.socialBranches.length>0&&canCreateQuote(actor.user)), canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production" });
   } catch { return reply({ error: "CRM unavailable or not enabled" },503); }
 }
 export async function PATCH(req) {
@@ -58,3 +59,4 @@ export async function PATCH(req) {
     return row ? reply({success:true}) : reply({error:"Enquiry unavailable or assigned to another employee"},409);
   } catch { return reply({error:"Unable to update enquiry"},503); }
 }
+
