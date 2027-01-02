@@ -1,0 +1,11 @@
+"use client";
+import {useParams} from "next/navigation";
+import {useEffect,useRef,useState} from "react";
+import Link from "next/link";
+import RequestQuoteForm from "@/Components/RequestQuoteForm";
+export default function MailQuote(){
+ const {id}=useParams();const [row,setRow]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[created,setCreated]=useState(null);const form=useRef(null);
+ useEffect(()=>{const c=new AbortController();setRow(null);setCreated(null);setError("");fetch("/api/admin/social?"+new URLSearchParams({platform:"outlook",id}),{cache:"no-store",signal:c.signal}).then(async r=>{const d=await r.json();if(!r.ok||!d.rows?.length||!d.canConvert)throw Error("Email unavailable or quotation permission required.");const item=d.rows[0];if(item.ownerId&&item.ownerId!==d.actorId)throw Error("Email claimed by another employee.");if(item.status==="converted"){setCreated(item.quoteId);return;}if(!["new","claimed","converting"].includes(item.status))throw Error("Email cannot be converted.");setRow(item);}).catch(e=>{if(!c.signal.aborted)setError(e.message);});return()=>c.abort();},[id]);
+ async function submit(){setBusy(true);setError("");try{const r=await form.current?.handleSubmit((t,title,m)=>{if(t!=="success")setError(m||title);});if(r?.quoteId){setCreated(r.quoteId);setRow(null);}}finally{setBusy(false);}}
+ return <section className="space-y-4"><h1 className="font-semibold text-2xl">Create quotation from email</h1>{error&&<p role="alert" className="text-red-800 bg-red-50 p-3 rounded">{error}</p>}{created&&<p>Quotation created. <Link className="text-blue-700 underline" href={"/dashboard/admin/quotes/"+created}>Open quotation</Link></p>}{row&&<><div className="border bg-white rounded-xl p-4"><h2 className="font-semibold">{row.subject}</h2><p className="text-sm text-slate-500 break-all">{row.senderId} · {row.accountId}</p><p className="text-sm whitespace-pre-wrap break-words max-h-40 overflow-y-auto mt-2">{row.content}</p></div><RequestQuoteForm key={row._id} ref={form} adminMode socialEnquiryId={row._id}/><button disabled={busy} className="bg-blue-600 text-white rounded px-5 py-3 disabled:opacity-50" onClick={submit}>{busy?"Creating…":"Create quotation"}</button></>}</section>;
+}

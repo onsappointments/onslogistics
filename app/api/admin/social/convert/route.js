@@ -16,7 +16,7 @@ export async function POST(req) {
     let data;
     try { data = allowedQuoteFields(body); } catch(e) { return Response.json({error:e.message},{status:400}); }
     const owner = actor.user._id;
-    const enquiry = await SocialEnquiry.findOneAndUpdate({ _id:id,...scope(actor),replyLock:{$in:[null,""]},status:{$in:["new","claimed","converting","converted"]},$or:[{ownerId:null},{ownerId:owner}] },{$set:{ownerId:owner,ownerName:actor.user.fullName,status:"converting"}},{new:true});
+    const enquiry = await SocialEnquiry.findOneAndUpdate({ _id:id,...scope(actor),...(!actor.isSuper&&!actor.socialBranches.length?{platform:"outlook"}:{}),replyLock:{$in:[null,""]},status:{$in:["new","claimed","converting","converted"]},$or:[{ownerId:null},{ownerId:owner}] },{$set:{ownerId:owner,ownerName:actor.user.fullName,status:"converting"}},{new:true});
     if (!enquiry) return Response.json({error:"Enquiry unavailable or assigned to another employee"},{status:409});
     // Quote _id is deterministically the enquiry ID. Mongo's built-in unique _id
     // prevents races and makes retries safe even before secondary indexes exist.
@@ -31,7 +31,7 @@ export async function POST(req) {
       try {
         quote = await Quote.create({...data,_id:quoteId,quoteNo,source:"INTERNAL",status:"pending",
           createdBy:owner,assignedTo:owner,assignedToName:actor.user.fullName,
-          socialEnquiryId:id,socialBranch:enquiry.branch,howDidYouKnowUs:enquiry.platform === "outlook" ? "Email" : enquiry.platform === "facebook" ? "Facebook" : "Instagram"});
+          socialEnquiryId:id,socialBranch:enquiry.branch,socialPlatform:enquiry.platform,...(enquiry.platform==="outlook"?{socialMailbox:enquiry.accountId}:{}),howDidYouKnowUs:enquiry.platform === "outlook" ? "Email" : enquiry.platform === "facebook" ? "Facebook" : "Instagram"});
       } catch(e) {
         if(e?.code !== 11000) throw e;
         quote = await Quote.findById(quoteId);

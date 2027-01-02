@@ -10,7 +10,6 @@ const PERMISSION_OPTIONS = [
   { label: "Create Quote", value: "quote:request" },
   { label: "Social Enquiries — Ludhiana / Main", value: "social:ldh" },
   { label: "Social Enquiries — Delhi NCR", value: "social:del" },
-  { label: "Outlook mailbox access (sensitive email)", value: "social:outlook" },
   { label: "View Requested Quotes", value: "quote:view" },
   { label: "View Internal Quotes", value: "quote:view_internal" },
   { label: "View Finalized Quotes", value: "quote:view_finalized" },
@@ -430,3 +429,4 @@ export default function CreateAdminForm({ adminsData = [] }) {
     </div>
   );
 }
+

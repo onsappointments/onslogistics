@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {outlookMailboxes,allowedMailboxes,emailThread,normalizeMail,mailReplyOptions,prepareMailReply,prepareCompose,graphToken,readInbox,sendMail,outlookOutbound,outlookMock} from "../lib/social/outlook.mjs";
-const env={VERCEL_ENV:"production",OUTLOOK_CRM_ENABLED:"true",OUTLOOK_CRM_OUTBOUND_ENABLED:"true",OUTLOOK_MAILBOX_LDH:"info@onslog.com",OUTLOOK_MAILBOX_DEL:"delhi@example.com",OUTLOOK_TENANT_ID:"00000000-0000-0000-0000-000000000001",OUTLOOK_CLIENT_ID:"00000000-0000-0000-0000-000000000002",OUTLOOK_CLIENT_SECRET:"fixture-secret"};
+import {outlookMailboxes,allowedMailboxes,mayGrant,emailThread,normalizeMail,mailReplyOptions,prepareMailReply,prepareCompose,graphToken,readInbox,sendMail,outlookOutbound,outlookMock} from "../lib/social/outlook.mjs";
+const env={VERCEL_ENV:"production",OUTLOOK_CRM_ENABLED:"true",OUTLOOK_CRM_OUTBOUND_ENABLED:"true",OUTLOOK_MAILBOX_LDH:"info@onslog.com",OUTLOOK_MAILBOX_DEL:"delhi@onslog.com",OUTLOOK_TENANT_ID:"00000000-0000-0000-0000-000000000001",OUTLOOK_CLIENT_ID:"00000000-0000-0000-0000-000000000002",OUTLOOK_CLIENT_SECRET:"fixture-secret"};
 const box=outlookMailboxes(env)[0];
-const actor={user:{_id:"employee",role:"admin",adminType:"sales",permissions:["social:outlook","social:ldh"]},branches:["LDH"]};
+const actor={user:{_id:"employee",role:"admin",adminType:"sales",permissions:["quote:request"]},mailGrants:[{address:"info@onslog.com",read:true,send:true}],branches:["LDH"]};
 const raw={id:"opaque=/+id",conversationId:"thread",subject:"Freight enquiry",from:{emailAddress:{address:"buyer@example.com",name:"Buyer"}},replyTo:[{emailAddress:{address:"reply@example.com"}}],receivedDateTime:new Date().toISOString(),body:{contentType:"text",content:"Please quote"},hasAttachments:true};
 const row={...normalizeMail(box,raw),ownerId:"employee",status:"claimed"};
 test("mailbox isolation, permission and default off",()=>{
@@ -12,7 +12,7 @@ test("mailbox isolation, permission and default off",()=>{
  assert.equal(outlookMailboxes({...env,VERCEL_ENV:"preview",OUTLOOK_CRM_MOCK:"true"})[0].address,"demo@example.invalid");
  assert(!outlookMock({...env,OUTLOOK_CRM_MOCK:"true"}));
  assert.equal(allowedMailboxes(actor,env).length,1);
- assert.equal(allowedMailboxes({...actor,user:{...actor.user,permissions:["social:ldh"]}},env).length,0);
+ assert.equal(allowedMailboxes({...actor,mailGrants:[]},env).length,0);
  assert.equal(outlookMailboxes({...env,OUTLOOK_MAILBOX_DEL:env.OUTLOOK_MAILBOX_LDH}).length,0);
  assert.equal(emailThread({...row,accountId:"wrong@example.com"},env),null);
 });
@@ -56,4 +56,23 @@ test("manual new email to one recipient, timeout unknown, rejection",async()=>{
  const draft=prepareCompose(box,"buyer@example.com","Freight","Hello");
  const out=await sendMail(draft,"fixture",async(url,o)=>{assert(url.endsWith("/sendMail"));assert.equal(JSON.parse(o.body).message.toRecipients.length,1);assert(JSON.parse(o.body).saveToSentItems);return new Response(null,{status:202});});
  assert.equal(out.state,"sent");assert.equal((await sendMail(draft,"fixture",async()=>new Response(null,{status:403}))).state,"rejected");assert.equal((await sendMail(draft,"fixture",async()=>{throw Error("timeout");})).state,"unknown");
+});
+
+test("multiple independent mailboxes and manager delegation",()=>{
+ const many={...env,OUTLOOK_MAILBOXES_JSON:JSON.stringify([{branch:"LDH",address:"info@onslog.com"},{branch:"LDH",address:"ops@onslog.com"},{branch:"DEL",address:"delhi@onslog.com"}])};
+ const op={...actor,user:{...actor.user,adminType:"operations"},mailGrants:[{address:"ops@onslog.com",read:true,send:false},{address:"delhi@onslog.com",read:true,send:true}]};
+ assert.deepEqual(allowedMailboxes(op,many).map(x=>x.address),["ops@onslog.com","delhi@onslog.com"]);
+ assert(!allowedMailboxes(op,many)[0].send);
+ assert.deepEqual(mailReplyOptions(row,row,{...actor,mailGrants:[{address:"info@onslog.com",read:true,send:false}]},env).modes,[]);
+ const manager={...actor,user:{...actor.user,adminType:"manager"},mailGrants:[{address:"info@onslog.com",read:true,send:false,manage:true}]};
+ const managed=allowedMailboxes(manager,many)[0];
+ const target={_id:"other",role:"admin",adminType:"operations"};
+ assert(mayGrant(manager,managed,target,{read:true,send:false,manage:false}));
+ assert(!mayGrant(manager,managed,target,{read:true,send:true,manage:false}));
+ assert(!mayGrant(manager,managed,target,{read:true,send:false,manage:true}));
+ assert(!mayGrant(manager,managed,{...target,adminType:"manager"},{read:true,send:false,manage:false}));
+ const superActor={user:{...actor.user,adminType:"super_admin"}};
+ assert.equal(allowedMailboxes(superActor,many).length,3);
+ assert(mayGrant(superActor,managed,{...target,adminType:"manager"},{read:true,send:true,manage:true}));
+ assert.equal(outlookMailboxes({...env,OUTLOOK_MAILBOXES_JSON:'[{"branch":"LDH","address":"x@external.com"}]'}).length,0);
 });

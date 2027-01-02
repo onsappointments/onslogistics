@@ -2,6 +2,8 @@
 import connectDB from "@/lib/mongodb";
 import Quote from "@/models/Quote";
 import User from "@/models/User";
+import OutlookMailboxGrant from "@/models/OutlookMailboxGrant";
+import { allowedMailboxes } from "@/lib/social/outlook.mjs";
 import { branchesFor } from "@/lib/social/core.mjs";
 import TechnicalQuote from "@/models/TechnicalQuote";
 import { getServerSession } from "next-auth";
@@ -115,7 +117,9 @@ export async function GET(req) {
       };
     }
 
-    if (!isSuperAdmin) query.$and = [{ $or: [{socialEnquiryId:{$exists:false}}, {socialBranch:{$in:branchesFor(actor)}}] }];
+    const mailGrants=isSuperAdmin?[]:await OutlookMailboxGrant.find({userId:actor._id,read:true}).lean();
+    const mailScopes=allowedMailboxes({user:actor,mailGrants}).map(m=>({socialPlatform:"outlook",socialMailbox:m.address,socialBranch:m.branch}));
+    query.$and = [...(query.$and||[]),{ $or: [{socialEnquiryId:{$exists:false}},{socialPlatform:{$ne:"outlook"},socialBranch:{$in:branchesFor(actor)}},...mailScopes] }];
     const quotes = await Quote.find(query)
       .select("_id firstName lastName company email createdAt status")
       .sort({ createdAt: -1 })
