@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState,useRef,useCallback} from "react";
 import {Sparkles,RefreshCw,ShieldCheck,Clock,CheckCircle2,Inbox,Search,Mail,ChevronDown,ExternalLink} from "lucide-react";
+import ShipmentReview from "./ShipmentReview";
 import MailReader from "../social/MailReader";
 import Link from "next/link";
 const endpoint="/api/admin/ai/live";
@@ -46,6 +47,7 @@ export default function LiveWorkspace(){
   {error&&<p role="alert" className="bg-red-50 text-red-800 p-3 rounded-lg">{error}</p>}
   {data?.demo&&<div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">Synthetic preview only — fictional jobs, quotations and emails. No company data or Outlook access.</div>}
   {!data?<p className="text-slate-500">{error?"Check access or configuration.":"Preparing your authorized daily work plan…"}</p>:<>
+  <ShipmentReview onApplied={load}/>
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[[active.filter(t=>t.priority==="P1").length,"Urgent","urgent","text-red-700"],[active.filter(t=>t.state==="open"||t.state==="review").length,"Actions to review","active","text-slate-900"],[active.filter(t=>t.state==="waiting").length,"Awaiting response","waiting","text-amber-800"],[active.filter(t=>t.reminder).length,"Follow-ups due","due","text-blue-700"]].map(([value,label,f,color])=><button key={f} onClick={()=>{setView("plan");setSourceFilter("all");setFilter(f);}} className={"text-left bg-white rounded-xl border p-4 hover:border-blue-400 "+(filter===f?"ring-2 ring-blue-200":"")}><p className="text-sm text-slate-600">{label}</p><p className={"text-3xl font-semibold mt-1 "+color}>{value}</p></button>)}</div>
   {focus.length>0&&<section className="rounded-xl border bg-white p-4"><h2 className="font-semibold text-lg">Start here today</h2><div className="grid md:grid-cols-3 gap-3 mt-3">{focus.map(t=><button key={t.id} onClick={()=>{setView("plan");setFilter("active");setSourceFilter("all");setKind("all");setSearch("");setSelected(t.id);}} className="text-left rounded-lg border border-slate-200 p-3 hover:border-blue-400"><span className={"rounded px-2 py-1 text-xs font-semibold "+priorityColor[t.priority]}>{priorityLabel[t.priority]}</span><span className="text-xs text-slate-500 ml-2">{sourceLabels[t.source]}</span><p className="font-semibold text-sm mt-2 break-words">{t.title}</p><p className="text-xs text-slate-500 truncate mt-1">{t.subject}</p></button>)}</div></section>}
   <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold text-xl">Work plan</h2><p className="text-sm text-slate-500">{mine.length} assigned to you · {data.coverage?.jobs??0} jobs · {data.coverage?.quotes??0} quotes scanned · {data.mailboxes} mailbox(es)</p></div><span className="text-xs text-slate-500 flex items-center gap-1"><ShieldCheck size={15}/> Local analysis only</span></div>
@@ -80,7 +82,7 @@ export default function LiveWorkspace(){
    </>:<div className="py-8 text-center text-slate-500"><Sparkles className="mx-auto text-blue-600 mb-3" size={28}/><p>Select a task to review its evidence and next actions.</p></div>}
    </div>
   </div>}
-  <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-slate-700"><ShieldCheck size={16} className="inline mr-2"/>Work is derived locally from up to 150 authorized open jobs, 150 quote records and 400 eligible imported emails and ERP replies. Native Outlook sent mail and attachment contents are not analyzed. Suggested actions and matches require verification. PA decisions are private and do not update ERP records. No actual company data is sent to Gemini. {data.matchLimited?" Job matching temporarily limited.":""} {data.partial?"The source window is bounded; some older work may be outside this view.":""}</div>
+  <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-slate-700"><ShieldCheck size={16} className="inline mr-2"/>Work is derived locally from up to 150 authorized open jobs, 150 quote records and 400 eligible imported emails and ERP replies. Native Outlook sent mail and attachment contents are not analyzed. Suggested actions and matches require verification. Daily task decisions are private; shipment review is a separate explicit approval workflow. No actual company data is sent to Gemini. {data.matchLimited?" Job matching temporarily limited.":""} {data.partial?"The source window is bounded; some older work may be outside this view.":""}</div>
   </>}
  </section>;
 }
