@@ -1,5 +1,6 @@
 "use client";
 
+import { canCreateQuote } from "@/lib/quotePermissions.mjs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -13,7 +14,7 @@ const ADMIN_MENU = [
   { name: "Report", href: "/dashboard/admin/report", permission: "report:view" },
   { name: "View Resource Questions", href: "/dashboard/admin/resources/questions", permission: "questions:view" },
   { name: "Social Enquiries", href: "/dashboard/admin/social", permission: "social:ldh", social: true },
-  {name : "Create Quote", href: "/dashboard/admin/quotes/request", permission: "quote:request"},
+  {name : "Create Quote", href: "/dashboard/admin/quotes/request", permission: "quote:request", createQuote:true},
   { name: "View Requested Quotes", href: "/dashboard/admin/quotes", permission: "quote:view" },
   { name: "View Internal Quotes", href: "/dashboard/admin/internal-quotes", permission: "quote:view_internal" },
   {
@@ -55,7 +56,7 @@ export default function AdminSidebar() {
     ? ADMIN_MENU
     : ADMIN_MENU.filter((item) => item.social
       ? ["sales", "manager"].includes(adminType) && (permissions.includes("social:ldh") || permissions.includes("social:del"))
-      : permissions.includes(item.permission));
+      : item.createQuote ? canCreateQuote(session?.user) : permissions.includes(item.permission));
 
   // ✅ FIX: active check for nested routes
   const isActive = (href) => {
@@ -151,4 +152,5 @@ export default function AdminSidebar() {
     </aside>
   );
 }
+
 

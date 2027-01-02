@@ -1,3 +1,4 @@
+import {metadata} from "@/lib/social/outlook-attachments.mjs";
 import SocialEnquiry from "@/models/SocialEnquiry";
 import SocialReplyLock from "@/models/SocialReplyLock";
 import SocialReply from "@/models/SocialReply";
@@ -28,11 +29,11 @@ export async function GET(req){
     const {row,q,latest}=context;
     const [incoming,outgoing]=await Promise.all([
       SocialEnquiry.find(q).sort({occurredAt:-1,_id:-1}).limit(101).select("content occurredAt hasAttachment senderName status ownerName subject senderId bodyTruncated").lean(),
-      SocialReply.find(replyScope(q)).sort({createdAt:-1,_id:-1}).limit(101).select("content createdAt ownerName state mode mock").lean()
+      SocialReply.find(replyScope(q)).sort({createdAt:-1,_id:-1}).limit(101).select("content createdAt ownerName state mode mock attachments").lean()
     ]);
     const messages=[
       ...incoming.slice(0,100).map(x=>({id:x._id,direction:"in",content:x.content,at:x.occurredAt,name:x.senderName,attachment:x.hasAttachment,subject:x.subject,sender:x.senderId,bodyTruncated:x.bodyTruncated})),
-      ...outgoing.slice(0,100).map(x=>({id:x._id,direction:"out",content:x.content,at:x.createdAt,name:x.ownerName,state:x.state,mode:x.mode,mock:x.mock}))
+      ...outgoing.slice(0,100).map(x=>({id:x._id,direction:"out",content:x.content,at:x.createdAt,name:x.ownerName,state:x.state,mode:x.mode,mock:x.mock,attachments:x.attachments?.map(({name,size})=>({name,size}))}))
     ].sort((a,b)=>new Date(a.at)-new Date(b.at));
     const options=optionsFor(row,latest,actor);
     if(await SocialReplyLock.exists({_id:threadIdFor(row,q)}) || outgoing.some(x=>["pending","unknown"].includes(x.state))) {options.modes=[];options.reason="Previous send is unconfirmed. Check the original social inbox before any further replies; contact an administrator.";}
@@ -50,9 +51,10 @@ export async function POST(req){
     if(!context)return respond({error:"Enquiry unavailable"},404);
     const {row,q,latest}=context;
     const options=optionsFor(row,latest,actor);
+    if(row.platform!=="outlook"&&body.attachments!==undefined)return respond({error:"Attachments are supported for Outlook only"},400);
     if(!options.modes.includes(body.mode))return respond({error:options.reason||"Reply type unavailable"},403);
     let prepared;
-    try{prepared=row.platform==="outlook"?prepareMailReply(row,body.message):prepareReply(row,body.mode,body.message);}catch(e){return respond({error:e.message},400);}
+    try{prepared=row.platform==="outlook"?prepareMailReply(row,body.message,process.env,body.attachments):prepareReply(row,body.mode,body.message);}catch(e){return respond({error:e.message},400);}
     const existing=await SocialReply.findById(prepared.key).lean();
     if(existing)return respond({state:existing.state,duplicate:true},existing.state==="sent"?200:409);
     // Serialize dispatch on the latest enquiry; no timeout-based unlock (uncertain sends need review).
@@ -75,7 +77,7 @@ export async function POST(req){
     }
     try{
       await SocialReply.create({_id:prepared.key,...replyScope(q),enquiryId:row._id,
-        ownerId:actor.user._id,ownerName:actor.user.fullName,content:prepared.content,mode:body.mode,recipient:prepared.recipient,state:"pending",mock:options.mock===true});
+        ownerId:actor.user._id,ownerName:actor.user.fullName,content:prepared.content,mode:body.mode,recipient:prepared.recipient,...(row.platform==="outlook"?{attachments:metadata(prepared.attachments)}:{}),state:"pending",mock:options.mock===true});
     }catch(e){await unlock();if(e?.code===11000)return respond({error:"Duplicate reply; refresh conversation."},409);throw e;}
     const result=options.mock?{state:"sent",externalId:"mock-"+prepared.key}:row.platform==="outlook"?await sendMail(prepared,mailToken):await sendPrepared(prepared,process.env.UPLOAD_POST_API_KEY);
     await SocialReply.updateOne({_id:prepared.key,state:"pending"},{$set:{state:result.state,providerId:result.externalId,providerStatus:result.providerStatus}});
@@ -83,3 +85,4 @@ export async function POST(req){
     return respond({state:result.state},result.state==="sent"?200:result.state==="rejected"?422:502);
   }catch{return respond({error:"Send outcome may be unconfirmed. Refresh and check the original inbox before retrying."},503);}
 }
+
