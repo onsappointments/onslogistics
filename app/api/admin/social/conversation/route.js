@@ -4,17 +4,20 @@ import SocialReplyLock from "@/models/SocialReplyLock";
 import SocialReply from "@/models/SocialReply";
 import {socialActor,scope,sameOrigin} from "@/lib/social/access";
 import {digest,emailThread,mailReplyOptions,prepareMailReply,graphToken,sendMail} from "@/lib/social/outlook.mjs";
+import {dmScope,dmReplyOptions} from "@/lib/social/dm-leads.mjs";
+import {findLead} from "@/lib/social/dm-lead-store";
 import {threadScope,threadKey,replyOptions,prepareReply,sendPrepared} from "@/lib/social/replies.mjs";
 export const dynamic="force-dynamic";
 const respond=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 const validId=id=>typeof id==="string" && /^[a-f0-9]{24}$/.test(id);
-const optionsFor=(row,latest,actor)=>row.platform==="outlook"?mailReplyOptions(row,latest,actor):replyOptions(row,latest,actor);
+const optionsFor=(row,latest,actor,conflict=false)=>conflict?{modes:[],reason:"Conflicting legacy assignments or quotations. Super Admin review required."}:dmScope(row)?dmReplyOptions(row,latest,actor):row.platform==="outlook"?mailReplyOptions(row,latest,actor):replyOptions(row,latest,actor);
 const threadIdFor=(row,q)=>row.platform==="outlook"?digest(q):threadKey(row);
 const replyScope=q=>q.kind==="comment"?(({externalId,...rest})=>({...rest,threadExternalId:externalId}))(q):q;
-async function getContext(actor,id){
+async function getContext(actor,id,persist=false){
   const row=await SocialEnquiry.findOne({_id:id,...scope(actor)}).lean();
   const q=row?.platform==="outlook"?emailThread(row):threadScope(row);
   if(!q)return null;
+  if(dmScope(row)){const lead=await findLead(row,persist);return lead?{row:lead.anchor,q,latest:lead.latest,conflict:lead.conflict}:null;}
   const latest=await SocialEnquiry.findOne(q).sort({occurredAt:-1,_id:-1}).lean();
   return {row,q,latest};
 }
@@ -26,7 +29,7 @@ export async function GET(req){
     if(!validId(id))return respond({error:"Invalid enquiry"},400);
     const context=await getContext(actor,id);
     if(!context)return respond({error:"Enquiry unavailable"},404);
-    const {row,q,latest}=context;
+    const {row,q,latest,conflict}=context;
     const [incoming,outgoing]=await Promise.all([
       SocialEnquiry.find(q).sort({occurredAt:-1,_id:-1}).limit(101).select("content occurredAt hasAttachment senderName status ownerName subject senderId bodyTruncated").lean(),
       SocialReply.find(replyScope(q)).sort({createdAt:-1,_id:-1}).limit(101).select("content createdAt ownerName state mode mock attachments").lean()
@@ -35,7 +38,7 @@ export async function GET(req){
       ...incoming.slice(0,100).map(x=>({id:x._id,direction:"in",content:x.content,at:x.occurredAt,name:x.senderName,attachment:x.hasAttachment,subject:x.subject,sender:x.senderId,bodyTruncated:x.bodyTruncated})),
       ...outgoing.slice(0,100).map(x=>({id:x._id,direction:"out",content:x.content,at:x.createdAt,name:x.ownerName,state:x.state,mode:x.mode,mock:x.mock,attachments:x.attachments?.map(({name,size})=>({name,size}))}))
     ].sort((a,b)=>new Date(a.at)-new Date(b.at));
-    const options=optionsFor(row,latest,actor);
+    const options=optionsFor(row,latest,actor,conflict);
     if(await SocialReplyLock.exists({_id:threadIdFor(row,q)}) || outgoing.some(x=>["pending","unknown"].includes(x.state))) {options.modes=[];options.reason="Previous send is unconfirmed. Check the original social inbox before any further replies; contact an administrator.";}
     return respond({messages,...options,truncated:incoming.length>100||outgoing.length>100});
   }catch{return respond({error:"Conversation unavailable"},503);}
@@ -47,14 +50,14 @@ export async function POST(req){
     if(!actor)return respond({error:"Access denied"},403);
     const body=await req.json();
     if(!validId(body?.id)||body.confirm!==true)return respond({error:"Explicit send confirmation required"},400);
-    const context=await getContext(actor,body.id);
+    const context=await getContext(actor,body.id,true);
     if(!context)return respond({error:"Enquiry unavailable"},404);
-    const {row,q,latest}=context;
-    const options=optionsFor(row,latest,actor);
+    const {row,q,latest,conflict}=context;
+    const options=optionsFor(row,latest,actor,conflict);
     if(row.platform!=="outlook"&&body.attachments!==undefined)return respond({error:"Attachments are supported for Outlook only"},400);
     if(!options.modes.includes(body.mode))return respond({error:options.reason||"Reply type unavailable"},403);
     let prepared;
-    try{prepared=row.platform==="outlook"?prepareMailReply(row,body.message,process.env,body.attachments):prepareReply(row,body.mode,body.message);}catch(e){return respond({error:e.message},400);}
+    try{prepared=row.platform==="outlook"?prepareMailReply(row,body.message,process.env,body.attachments):prepareReply(dmScope(row)?latest:row,body.mode,body.message);}catch(e){return respond({error:e.message},400);}
     const existing=await SocialReply.findById(prepared.key).lean();
     if(existing)return respond({state:existing.state,duplicate:true},existing.state==="sent"?200:409);
     // Serialize dispatch on the latest enquiry; no timeout-based unlock (uncertain sends need review).
@@ -71,7 +74,7 @@ export async function POST(req){
     const unlock=async()=>{await SocialEnquiry.updateOne({_id:row._id,replyLock:prepared.key},{$unset:{replyLock:1}});await releaseThread();};
     // Recheck latest message/window and previous uncertain outcomes after acquiring lock.
     const current=await getContext(actor,row._id);
-    if(!current || !optionsFor(current.row,current.latest,actor).modes.includes(body.mode) ||
+    if(!current || !optionsFor(current.row,current.latest,actor,current.conflict).modes.includes(body.mode) || (dmScope(row)&&current.latest._id!==latest._id) ||
       await SocialReply.exists({...replyScope(q),state:{$in:["pending","unknown"]}})){
       await unlock();return respond({error:"Reply no longer available or earlier send unconfirmed."},409);
     }
