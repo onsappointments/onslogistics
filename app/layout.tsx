@@ -1,12 +1,10 @@
 // app/layout.tsx
 // @ts-ignore: side-effect import for global CSS
 import "./globals.css";
-import Navbar from "../Components/Navbar";
-import Footer from "../Components/Footer";
-import LiveChat from "../Components/LiveChat";
+import PublicChrome from "../Components/PublicChrome";
 import SessionWrapper from "../Components/SessionWrapper";
 import Script from "next/script";
-import { useMemo, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL!),
@@ -74,12 +72,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
         />
 
         <SessionWrapper>
-          <Navbar/>
-          <main className="pt-[72px] min-h-screen ">{children}</main>
-          <Footer />
+          <PublicChrome>{children}</PublicChrome>
         </SessionWrapper>
 
-        <LiveChat />
 
         {/* 🔹 Google Analytics */}
         <Script

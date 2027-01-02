@@ -180,6 +180,12 @@ closedAt: {
       required: false ,
     },
     
+    // Trace the source enquiry, including mailbox-scoped access.
+    socialEnquiryId: { type: String },
+    socialBranch: { type: String, enum: ["LDH", "DEL"] },
+    socialPlatform: { type: String, enum: ["facebook", "instagram", "outlook"] },
+    socialMailbox: { type: String },
+
     // 🔐 WHO created the quote
 createdBy: { 
   type: mongoose.Schema.Types.ObjectId, 
@@ -220,3 +226,4 @@ lockedAt: {
 
 export default mongoose.models?.Quote ||
   mongoose.model("Quote", QuoteSchema);
+

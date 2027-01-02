@@ -4,9 +4,10 @@ const schema = new mongoose.Schema({
   key: { type: String, required: true },
   profile: { type: String, required: true },
   branch: { type: String, enum: ["LDH","DEL"], required: true },
-  platform: { type: String, enum: ["instagram","facebook"], required: true },
+  platform: { type: String, enum: ["instagram","facebook","outlook"], required: true },
   kind: { type: String, enum: ["message","comment"], required: true },
   externalId: String, accountId: String, senderId: String, senderName: String,
+  subject:String, conversationId:String, replyTo:String, bodyTruncated:Boolean,
   content: String, hasAttachment: Boolean, postId: String, occurredAt: Date, replyTimestampVerified: Boolean,
   ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   ownerName: String,
@@ -17,4 +18,5 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 schema.index({ branch: 1, occurredAt: -1, _id: -1 });
 schema.index({ branch:1, profile:1, platform:1, accountId:1, kind:1, senderId:1, occurredAt:-1, _id:-1 });
+schema.index({branch:1,platform:1,accountId:1,conversationId:1,occurredAt:-1});
 export default mongoose.models.SocialEnquiry || mongoose.model("SocialEnquiry", schema);

@@ -135,3 +135,4 @@ export default function SocialInbox() {
     {loading&&!data&&!error&&<p className="text-slate-500">Loading enquiries…</p>}
   </main>;
 }
+

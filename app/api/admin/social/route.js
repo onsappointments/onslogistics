@@ -1,4 +1,5 @@
 import SocialEnquiry from "@/models/SocialEnquiry";
+import {allowedMailboxes} from "@/lib/social/outlook.mjs";
 import Quote from "@/models/Quote";
 import { socialActor, scope, sameOrigin } from "@/lib/social/access";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,13 @@ export async function GET(req) {
     if (branch && !actor.branches.includes(branch)) return reply({error:"Branch access denied"},403);
     if (branch) q.branch = branch;
     const platform = p.get("platform");
-    if (["instagram","facebook"].includes(platform)) q.platform = platform;
+    if (["instagram","facebook","outlook"].includes(platform)) q.platform = platform;
+    else q.platform={$in:["instagram","facebook"]};
+    if(platform!=="outlook"&&!actor.socialBranches.length)return reply({error:"Social enquiry access denied"},403);
+    const mailbox=p.get("mailbox");
+    if(mailbox){if(platform!=="outlook"||!allowedMailboxes(actor).some(m=>m.address===mailbox))return reply({error:"Mailbox access denied"},403);q.accountId=mailbox;}
+    const id=p.get("id");
+    if(id){if(!/^[0-9a-f]{24}$/.test(id))return reply({error:"Invalid enquiry"},400);q._id=id;}
     const status = p.get("status");
     if (["new","claimed","converting","converted","dismissed"].includes(status)) q.status = status;
     const page = Math.max(1, Math.min(1000, Number.parseInt(p.get("page") || "1",10) || 1));
@@ -29,7 +36,7 @@ export async function GET(req) {
       const quote = byId.get(r._id);
       return { ...r, status: quote ? "converted" : r.status, quoteId: quote?._id || r.quoteId,
         quoteNo: quote?.quoteNo, canOpenQuote: !!quote && (actor.isSuper || String(quote.assignedTo) === String(actor.user._id)) };
-    }), count, page, branches: actor.branches, actorId: String(actor.user._id), canConvert: actor.canConvert, canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production" });
+    }), count, page, branches: platform==="outlook"?actor.branches:actor.socialBranches, actorId: String(actor.user._id), canConvert: platform==="outlook"?actor.canConvert:(actor.socialBranches.length>0&&(actor.isSuper||actor.user.permissions?.includes("quote:request"))), canSync: actor.isSuper, dmSyncPreview: process.env.VERCEL_ENV !== "production" });
   } catch { return reply({ error: "CRM unavailable or not enabled" },503); }
 }
 export async function PATCH(req) {

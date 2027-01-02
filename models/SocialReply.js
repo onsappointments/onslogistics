@@ -3,9 +3,9 @@ const schema=new mongoose.Schema({
   _id:{type:String,required:true},
   branch:{type:String,required:true},profile:{type:String,required:true},platform:{type:String,required:true},
   accountId:{type:String,required:true},senderId:String,kind:String,externalId:String,
-  enquiryId:{type:String,required:true},threadExternalId:String,
+  enquiryId:{type:String,required:true},threadExternalId:String,conversationId:String,subject:String,recipient:String,
   ownerId:{type:mongoose.Schema.Types.ObjectId,required:true},ownerName:String,
-  content:{type:String,required:true},mode:{type:String,enum:["dm","public"],required:true},
+  content:{type:String,required:true},mode:{type:String,enum:["dm","public","email","email-compose"],required:true},
   state:{type:String,enum:["pending","sent","rejected","unknown"],required:true},
   providerId:String,providerStatus:Number,mock:Boolean
 },{timestamps:true});
